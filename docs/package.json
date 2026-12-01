@@ -76,6 +76,6 @@
     "@vitest/ui": "^5.0.5",
     "launch-editor": "^2.14.2",
     "follow-redirects": "^1.16.1",
-    "minimatch": "^11.0.3"
+    "minimatch": "^11.0.10"
   }
 }
