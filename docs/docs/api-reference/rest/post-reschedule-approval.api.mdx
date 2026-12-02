@@ -1,0 +1,71 @@
+---
+id: post-reschedule-approval
+title: "Approve the reschedule and delegate it to dock-scheduling (ADR 0035)."
+description: "Second step of the yard-and-dock act slice (ADR 0035): records an approval of the proposed change with its confirmation token and approver, and delegates ONE reschedule to dock-scheduling's book_or_reschedule_appointment skill (operation=reschedule) over A2A, with the proposal id, the approver and an idempotency key derived from the proposal id. dock-scheduling keeps every invariant and refuses a change made since the proposal (409 appointment-changed). An expired token is a 410."
+sidebar_label: "Approve the reschedule and delegate it to dock-scheduling (ADR 0035)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Approve the reschedule and delegate it to dock-scheduling (ADR 0035)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/yard-dock/reschedule/proposals/{proposalId}/approvals"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Second step of the yard-and-dock act slice (ADR 0035): records an approval of the proposed change with its confirmation token and approver, and delegates ONE reschedule to dock-scheduling's book_or_reschedule_appointment skill (operation=reschedule) over A2A, with the proposal id, the approver and an idempotency key derived from the proposal id. dock-scheduling keeps every invariant and refuses a change made since the proposal (409 appointment-changed). An expired token is a 410.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-reschedule-approval.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-reschedule-approval.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-reschedule-approval.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

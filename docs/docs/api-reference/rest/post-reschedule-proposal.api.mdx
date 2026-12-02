@@ -1,0 +1,71 @@
+---
+id: post-reschedule-proposal
+title: "Propose rescheduling one at-risk dock appointment (ADR 0035)."
+description: "Third human-gated act slice. Chooses ONE at-risk appointment (the top-ranked one with a valid slot, or the named appointmentId) and the next valid slot on its own door, from dock-scheduling's reads only, and returns it with one confirmation token bound to that exact change (appointment, door, window and the version read). Nothing is executed until the approvals route is called with that token. The same proposal, without a token, is the propose_reschedule_appointment MCP tool (the shadow stage)."
+sidebar_label: "Propose rescheduling one at-risk dock appointment (ADR 0035)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Propose rescheduling one at-risk dock appointment (ADR 0035)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/yard-dock/reschedule/proposals"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Third human-gated act slice. Chooses ONE at-risk appointment (the top-ranked one with a valid slot, or the named appointmentId) and the next valid slot on its own door, from dock-scheduling's reads only, and returns it with one confirmation token bound to that exact change (appointment, door, window and the version read). Nothing is executed until the approvals route is called with that token. The same proposal, without a token, is the propose_reschedule_appointment MCP tool (the shadow stage).
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-reschedule-proposal.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-reschedule-proposal.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-reschedule-proposal.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      
