@@ -98,6 +98,23 @@ LLM. The MCP server holds only the token-less `labor_reallocation_outlook`
 verbs (`ReleaseNextWork`, `AssignLabor`); `act_slice_test.go` pins both and
 fails when a third appears.
 
+### The third act slice: yard and dock (ADR 0035)
+
+[ADR 0035](../adr/0035-yard-and-dock-slice.md) adds a third, equally gated
+write: `POST /yard-dock/reschedule/proposals` chooses ONE at-risk dock
+appointment and the next valid slot on its own door from dock-scheduling's
+reads, and `.../{proposalId}/approvals` delegates ONE human-approved reschedule
+to dock-scheduling's `book_or_reschedule_appointment` A2A skill
+(`operation=reschedule`) with `proposalId`, `approvedBy`, `agentId` and an
+idempotency key derived from the proposal id. Same guardrails: a token bound to
+the exact change (and the appointment version read), REST-only, never an MCP
+tool, never reachable by the LLM; the MCP server holds only the token-less
+`propose_reschedule_appointment` (authority L2) and the `get_yard_dock_brief`
+read (L1). It starts in **shadow**: with `DOCK_SCHEDULING_A2A_URL` unset the
+agent computes proposals but cannot approve any. The write surface is now
+exactly three route pairs and three verbs; `act_slice_test.go` pins them and
+fails when a fourth appears.
+
 ### Advisory exception context (ADR 0028)
 
 The act slice's propose step also asks exception-management, over A2A, what is

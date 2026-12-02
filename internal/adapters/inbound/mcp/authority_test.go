@@ -26,7 +26,14 @@ func fullDeps(t *testing.T) inboundmcp.Deps {
 	if err != nil {
 		t.Fatal(err)
 	}
+	brief := &usecases.YardDockBrief{Dock: &fakeYardDock{}}
+	reschedule, err := usecases.NewRescheduleOutlook(brief, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return inboundmcp.Deps{
+		YardDockBrief:            brief,
+		RescheduleOutlook:        reschedule,
 		DailyBrief:               &usecases.DailyBrief{},
 		FlowBalanceAdvisory:      &usecases.FlowBalanceAdvisory{},
 		ExplainTravelFactor:      &usecases.ExplainTravelFactor{},
@@ -57,8 +64,8 @@ func listAllTools(t *testing.T, deps inboundmcp.Deps) []*sdk.Tool {
 // is a write.
 func TestEveryToolDeclaresExactlyOneAuthorityLevel(t *testing.T) {
 	tools := listAllTools(t, fullDeps(t))
-	if len(tools) != 13 {
-		t.Fatalf("tools = %d, want all 13 registered (update the table deliberately)", len(tools))
+	if len(tools) != 15 {
+		t.Fatalf("tools = %d, want all 15 registered (update the table deliberately)", len(tools))
 	}
 	got := map[string]string{}
 	for _, tool := range tools {
@@ -66,12 +73,15 @@ func TestEveryToolDeclaresExactlyOneAuthorityLevel(t *testing.T) {
 	}
 	for name, level := range got {
 		want := authority.L1
-		if name == "labor_reallocation_outlook" {
+		if name == "labor_reallocation_outlook" || name == "propose_reschedule_appointment" {
 			want = authority.L2
 		}
 		if level != want {
 			t.Errorf("%s = %s, want %s", name, level, want)
 		}
+	}
+	if got["propose_reschedule_appointment"] != authority.L2 || got["get_yard_dock_brief"] != authority.L1 {
+		t.Errorf("yard-dock levels = %q / %q, want L2 / L1", got["propose_reschedule_appointment"], got["get_yard_dock_brief"])
 	}
 	if got["labor_reallocation_outlook"] != authority.L2 {
 		t.Errorf("labor_reallocation_outlook = %q, want L2", got["labor_reallocation_outlook"])

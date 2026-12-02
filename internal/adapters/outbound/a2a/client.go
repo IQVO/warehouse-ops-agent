@@ -1,6 +1,6 @@
 // Package a2a is the outbound Agent2Agent adapter, built on the official
 // a2a-go/v2 SDK. It is the ONLY package in this agent allowed to import the
-// SDK (internal/architecture/zerowrite pins that) and it holds exactly THREE
+// SDK (internal/architecture/zerowrite pins that) and it holds exactly FOUR
 // clients over one shared transport (peer.go: real Agent Card discovery,
 // the repo's otelhttp-instrumented http client, strict decoding of the
 // peer's in-band envelope and problems):
@@ -16,6 +16,11 @@
 //     the labor-reallocation act slice's human-confirmed placement of one
 //     associate, delegated to workforce-management's assign_labor skill
 //     (ADR 0029). It is the single implementation of that port.
+//   - DockClient (dock.go) implements the third WRITE port
+//     AppointmentRescheduler: the yard-and-dock act slice's human-confirmed
+//     move of one dock appointment, delegated to dock-scheduling's
+//     book_or_reschedule_appointment skill with operation=reschedule (ADR
+//     0035). It is the single implementation of that port.
 //
 // The card is fetched from the well-known path and the protocol client is
 // built from it, so the wire contract is the one the peer advertises, not

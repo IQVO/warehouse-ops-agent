@@ -226,12 +226,12 @@ func TestAssignLabor_SpanCarriesTheAgenticAttributes(t *testing.T) {
 }
 
 func TestEverySkillHasADeclaredAuthority(t *testing.T) {
-	for _, skill := range []string{releaseSkill, assignLaborSkill, findExceptionsSkill} {
+	for _, skill := range []string{releaseSkill, assignLaborSkill, bookOrRescheduleSkill, findExceptionsSkill} {
 		if !authority.Valid(skillAuthority[skill]) {
 			t.Errorf("skill %q has authority %q, want one of L1..L4", skill, skillAuthority[skill])
 		}
 	}
-	if skillAuthority[assignLaborSkill] != "L3" || skillAuthority[releaseSkill] != "L3" || skillAuthority[findExceptionsSkill] != "L1" {
+	if skillAuthority[assignLaborSkill] != "L3" || skillAuthority[releaseSkill] != "L3" || skillAuthority[bookOrRescheduleSkill] != "L3" || skillAuthority[findExceptionsSkill] != "L1" {
 		t.Errorf("authority table = %v", skillAuthority)
 	}
 }

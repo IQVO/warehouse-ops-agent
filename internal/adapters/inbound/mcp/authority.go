@@ -12,8 +12,8 @@ import (
 // server can register (fleet contract G1-G3): the plain reads are L1; the
 // labor_reallocation_outlook is L2 because it recommends a concrete action
 // (a ranked list of moves) that a human may then approve over REST. This
-// server has no L3/L4 tool: the two writes of this agent are REST-only act
-// slices (ADR 0027, ADR 0029), never MCP tools.
+// server has no L3/L4 tool: the three writes of this agent are REST-only act
+// slices (ADR 0027, ADR 0029, ADR 0035), never MCP tools.
 //
 // addTool stamps the level onto the tool's Meta under
 // authority.MetaKey ("com.warehouse/authority"). A tool missing
@@ -35,6 +35,12 @@ var toolAuthority = map[string]string{
 	"get_network_node_outlook":    authority.L1,
 
 	"labor_reallocation_outlook": authority.L2,
+
+	// ADR 0035: the yard-and-dock slice. The brief is a read (L1); the
+	// reschedule proposal recommends a concrete change a human may then
+	// approve over REST (L2).
+	"get_yard_dock_brief":            authority.L1,
+	"propose_reschedule_appointment": authority.L2,
 }
 
 // authorityOf returns the declared level of a tool, or an error when the
