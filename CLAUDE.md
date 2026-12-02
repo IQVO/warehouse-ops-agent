@@ -16,19 +16,22 @@ LLM reasoner behind that layer (ADR 0004).
 
 ## Hard rules (each one is CI-enforced or paid for by an incident)
 
-- **WRITE CAPABILITY = the two act slices ONLY (ADR-0027, ADR-0029) — architecture rule, never
+- **WRITE CAPABILITY = the three act slices ONLY (ADR-0027, ADR-0029, ADR-0035) — architecture rule, never
 
-The act slice's propose response also carries an advisory, read-only `exceptionContext` from exception-management over A2A (ADR 0028, opt-in `EXCEPTION_MANAGEMENT_A2A_URL`); the a2a adapter holds exactly three clients (release, exception context, labor assignment), the second implements only `ExceptionContext.OpenExceptions`, and it never gates or alters minting. Every MCP tool declares a `com.warehouse/authority` level (L1 read, L2 recommend; ADR-0029). A2A carries delegation only; the fleet rule is `.claude/rules/fleet/a2a.md`.
-  widen it.** The two writes are `release_next_work`
+The act slice's propose response also carries an advisory, read-only `exceptionContext` from exception-management over A2A (ADR 0028, opt-in `EXCEPTION_MANAGEMENT_A2A_URL`); the a2a adapter holds exactly four clients (release, exception context, labor assignment, appointment reschedule), the second implements only `ExceptionContext.OpenExceptions`, and it never gates or alters minting. Every MCP tool declares a `com.warehouse/authority` level (L1 read, L2 recommend; ADR-0029). A2A carries delegation only; the fleet rule is `.claude/rules/fleet/a2a.md`.
+  widen it.** The three writes are `release_next_work`
   (`POST /act/release-next-work/{proposals,approvals}`, delegated to
   wes-work-planning, opt-in via `WES_WORK_PLANNING_A2A_URL`) and `assign_labor`
   (`POST /labor-reallocation/proposals` and `.../{proposalId}/approvals`,
   ADR-0029, delegated to workforce-management, opt-in via
   `WORKFORCE_MANAGEMENT_A2A_URL`, which also needs
-  `WORKFORCE_MANAGEMENT_MCP_ENDPOINT`). Both are human-confirmed (HMAC
+  `WORKFORCE_MANAGEMENT_MCP_ENDPOINT`) and `reschedule_appointment`
+  (`POST /yard-dock/reschedule/proposals` and `.../{proposalId}/approvals`, ADR-0035, delegated to
+  dock-scheduling's `book_or_reschedule_appointment`, opt-in via `DOCK_SCHEDULING_A2A_URL`, which also needs the
+  dock MCP endpoint). All three are human-confirmed (HMAC
   confirmation token), REST-only (never an MCP tool, never reachable by the LLM).
   `internal/architecture/zerowrite/act_slice_test.go` pins exactly those
-  two slices; `RevokeReservation`/`CompleteTask` stay
+  three slices; `RevokeReservation`/`CompleteTask` stay
   recommendation-only. Everything below about "zero write" still holds for
   every other surface, and the two original zerowrite tests are unchanged.
   The original v1 rule, kept for the surfaces it still governs: No
@@ -36,7 +39,7 @@ The act slice's propose response also carries an advisory, read-only `exceptionC
   and every tool on this agent's own MCP server is `ReadOnlyHint: true`.
   `internal/architecture/zerowrite/zerowrite_test.go` (part of `make arch-test`
   and CI's `arch-test` job) fails the build the moment either surface grows
-  write capability. Outside the two act-slice ports (ADR-0027, ADR-0029) there is no
+  write capability. Outside the three act-slice ports (ADR-0027, ADR-0029, ADR-0035) there is no
   write verb here and you must not add one. A future write slice
   needs an authorization gate + explicit human confirmation first
   (`docs/docs/mcp/governance-note.md`).
