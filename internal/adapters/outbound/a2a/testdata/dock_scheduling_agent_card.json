@@ -1,0 +1,65 @@
+{
+  "supportedInterfaces": [
+    {
+      "url": "http://dock-scheduling-a2a.warehouse-systems.svc.cluster.local:8093/",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "pushNotifications": false,
+    "streaming": false
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "description": "Dock Scheduling agent for the warehouse yard domain: it owns the door calendar of every site. It answers what a visit needs to be booked (slot granularity, maximum window, hours, closures, the references the direction requires, whether the carrier may book) and which windows are free on the doors, and it books or reschedules a carrier visit on a dock door when a person has confirmed the exact window and door. It answers from this context's own calendar and local copies; it never records an arrival, a check-in or a door release (those are yard-management facts), and cancellations, ETA reports and the carrier registry stay on REST and MCP.",
+  "name": "dock-scheduling",
+  "provider": {
+    "organization": "IQVO",
+    "url": "https://github.com/IQVO/dock-scheduling"
+  },
+  "skills": [
+    {
+      "description": "Read (L1): everything needed to book a dock visit in one call. Arguments: siteId, direction (INBOUND or OUTBOUND), windowStart and windowEnd (RFC 3339, at most 14 days) are required; doorCodes (at most 10 candidate doors), minutes (1..240, the shortest free window wanted) and carrierScac are optional. Answers the site's booking rules (slot granularity, maximum window, arrival tolerance, operating hours, the closures overlapping the window, the references the direction requires), whether the carrier may book (a SUSPENDED carrier cannot) and, per door, the free windows already cut to hours, closures and bookings. Without doorCodes the doors are the ones the site's calendar and its appointments in the window show; name doorCodes for a door that has neither. A door whose flow does not take the direction is refused at booking (door-flow-mismatch). Persists nothing.",
+      "examples": [
+        "{\"skill\":\"appointment_options\",\"arguments\":{\"siteId\":\"WH1\",\"direction\":\"INBOUND\",\"windowStart\":\"2030-01-07T08:00:00Z\",\"windowEnd\":\"2030-01-07T16:00:00Z\",\"carrierScac\":\"ACMF\"}}"
+      ],
+      "id": "appointment_options",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Appointment options for a site, direction and window",
+      "tags": [
+        "dock",
+        "appointment",
+        "read",
+        "authority:L1"
+      ]
+    },
+    {
+      "description": "Write (L3): books a carrier visit on a dock door (operation=book) or moves a BOOKED appointment to another window and/or door (operation=reschedule), through the same use cases, transactional outbox and idempotency guard as the MCP tools book_appointment and reschedule_appointment. Call it only after a human confirmed the exact window and door (the confirmation is held by the client, not by this agent). Every call needs an idempotencyKey (1..128 printable ASCII characters): retry with the SAME key and arguments to get the stored answer, never a second change; the same key with other arguments is refused. Optional attribution labels proposalId, approvedBy and agentId (each at most 128 characters) are recorded as initiated_by on the published facts; the agent surface (a2a) is stamped by this agent. book takes doorCode, direction, carrier, windowStart, windowEnd and, by direction, asnNumbers (INBOUND) or cptId or shipmentRefs (OUTBOUND), plus optional carrierScac and expectedSealNumber. reschedule takes appointmentId, windowStart, windowEnd and optional doorCode (omit to keep the door) and expectedVersion (refused as precondition-failed when stale). An argument of the other operation is refused, never ignored. NOT blindly retryable without the same idempotencyKey.",
+      "examples": [
+        "{\"skill\":\"book_or_reschedule_appointment\",\"arguments\":{\"operation\":\"book\",\"idempotencyKey\":\"req-1\",\"approvedBy\":\"planner-1\",\"agentId\":\"carrier-agent\",\"doorCode\":\"WH1-DOCK-IN-01\",\"direction\":\"INBOUND\",\"carrier\":\"ACME Freight\",\"carrierScac\":\"ACMF\",\"windowStart\":\"2030-01-07T08:00:00Z\",\"windowEnd\":\"2030-01-07T09:00:00Z\",\"asnNumbers\":[\"ASN-1\"]}}",
+        "{\"skill\":\"book_or_reschedule_appointment\",\"arguments\":{\"operation\":\"reschedule\",\"idempotencyKey\":\"req-2\",\"approvedBy\":\"planner-1\",\"appointmentId\":\"appt-123e4567-e89b-12d3-a456-426614174000\",\"windowStart\":\"2030-01-07T10:00:00Z\",\"windowEnd\":\"2030-01-07T11:00:00Z\",\"expectedVersion\":1}}"
+      ],
+      "id": "book_or_reschedule_appointment",
+      "inputModes": [
+        "application/json"
+      ],
+      "name": "Book or reschedule a carrier appointment",
+      "tags": [
+        "dock",
+        "appointment",
+        "write",
+        "authority:L3"
+      ]
+    }
+  ],
+  "version": "0.0.0-pinned"
+}
