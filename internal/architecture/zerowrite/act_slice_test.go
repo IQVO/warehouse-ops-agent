@@ -2,8 +2,9 @@ package zerowrite
 
 // The act slices are the ONLY deliberate relaxation of the v1 zero-write
 // guarantee, and this file is their executable boundary. There are exactly
-// TWO: ADR 0027 (release_next_work, delegated to wes-work-planning) and ADR
-// 0029 (assign_labor, delegated to workforce-management). A third needs its
+// THREE: ADR 0027 (release_next_work, delegated to wes-work-planning), ADR
+// 0029 (assign_labor, delegated to workforce-management) and ADR 0035
+// (reschedule_appointment, delegated to dock-scheduling). A fourth needs its
 // own ADR and an edit to these assertions in a reviewed change. The three
 // guardrails the governance note demands before any write exists —
 // an authorization/confirmation gate, a human in the loop, and a write that
@@ -11,8 +12,8 @@ package zerowrite
 // "the slice grew" cannot happen by accident, only by editing these
 // assertions in a reviewed change:
 //
-//  1. exactly TWO write route pairs exist, and they are the propose/approve
-//     pairs of the two act slices;
+//  1. exactly THREE write route pairs exist, and they are the propose/approve
+//     pairs of the three act slices;
 //  2. the A2A SDK (the only write transport) lives in exactly one adapter;
 //  3. each write port has one implementation and no other write verbs exist;
 //  4. the use cases behind the writes are reachable from the REST adapter and
@@ -45,7 +46,7 @@ const (
 var scanRoots = []string{"../..", "../../../cmd"}
 
 // allowedWriteRoutes is the complete set of non-GET routes this agent may
-// register: the two act slices' propose/approve pairs, plus the deprecated
+// register: the three act slices' propose/approve pairs, plus the deprecated
 // verb alias of the second approve route (ADR 0031: the same handler and use
 // case, served until its Sunset date; delete the entry with the route).
 // Anything else registering a Post/Put/Patch/Delete route fails.
@@ -55,6 +56,8 @@ var allowedWriteRoutes = []string{
 	"/labor-reallocation/proposals",
 	"/labor-reallocation/proposals/{proposalId}/approvals",
 	"/labor-reallocation/proposals/{proposalId}/approve",
+	"/yard-dock/reschedule/proposals",
+	"/yard-dock/reschedule/proposals/{proposalId}/approvals",
 }
 
 // actSliceVerbs maps each act-enabled write verb to the ports file that
@@ -63,6 +66,8 @@ var allowedWriteRoutes = []string{
 var actSliceVerbs = map[string]string{
 	"ReleaseNextWork": "work_release.go",
 	"AssignLabor":     "labor_assignment.go",
+	// ADR 0035, act slice #3.
+	"RescheduleAppointment": "appointment_reschedule.go",
 }
 
 // siblingWriteVerbs are the other levers named in the governance note. They
@@ -169,7 +174,7 @@ func sameStrings(a, b []string) bool {
 	return strings.Join(sortedCopy(a), ",") == strings.Join(sortedCopy(b), ",")
 }
 
-// (1) Only the two act slices' propose/approve route pairs may register a
+// (1) Only the three act slices' propose/approve route pairs may register a
 // write route.
 func TestOnlyTheActRoutesRegisterWriteMethods(t *testing.T) {
 	var files []*ast.File
@@ -178,7 +183,7 @@ func TestOnlyTheActRoutesRegisterWriteMethods(t *testing.T) {
 	}
 	found := writeRoutesIn(files...)
 	if !sameStrings(found, allowedWriteRoutes) {
-		t.Fatalf("write routes registered = %v, want exactly %v (ADR 0027, ADR 0029): a new write route needs its own governance decision, not a quiet addition", found, allowedWriteRoutes)
+		t.Fatalf("write routes registered = %v, want exactly %v (ADR 0027, ADR 0029, ADR 0035): a new write route needs its own governance decision, not a quiet addition", found, allowedWriteRoutes)
 	}
 }
 
@@ -288,16 +293,16 @@ func declaredWriteVerbs(t *testing.T) map[string][]string {
 	return declared
 }
 
-// (3) Two write ports, one implementation each, no sibling write verbs.
-func TestWriteVerbsAreLimitedToTheTwoActSlicePorts(t *testing.T) {
+// (3) Three write ports, one implementation each, no sibling write verbs.
+func TestWriteVerbsAreLimitedToTheThreeActSlicePorts(t *testing.T) {
 	declared := declaredWriteVerbs(t)
 	for _, v := range siblingWriteVerbs {
 		if files := declared[v]; len(files) > 0 {
 			t.Errorf("%s is declared in %v — it must stay recommendation-only (governance note)", v, files)
 		}
 	}
-	if len(actSliceVerbs) != 2 {
-		t.Fatalf("act-slice verbs = %v, want exactly the two slices' verbs", actSliceVerbs)
+	if len(actSliceVerbs) != 3 {
+		t.Fatalf("act-slice verbs = %v, want exactly the three slices' verbs", actSliceVerbs)
 	}
 	for verb, portFile := range actSliceVerbs {
 		for _, f := range declared[verb] {
@@ -390,6 +395,12 @@ func assertUnreachableFromActSlice(t *testing.T, path string) {
 	for _, name := range laborReallocationIdents {
 		forbiddenIdents[name] = true
 	}
+	// ADR 0035: the yard-and-dock act slice. The token-less
+	// YardDockBrief and RescheduleOutlook are the names the MCP server may
+	// use.
+	for _, name := range yardDockActIdents {
+		forbiddenIdents[name] = true
+	}
 	// ADR 0028: the advisory exception lookup is attached to proposals for a
 	// human; it is not a tool and the model never drives it.
 	for _, name := range exceptionLookupIdents {
@@ -452,6 +463,17 @@ var laborReallocationIdents = []string{
 	"MintReallocation", "VerifyReallocation", "LaborClient", "NewLaborClient",
 }
 
+// yardDockActIdents are the ADR-0035 names that must stay out of the MCP
+// server and the LLM reasoner (and out of everything but REST, the use case
+// and the composition root). YardDockBrief, RescheduleOutlook, RescheduleInput
+// and RescheduleOutlookResult are deliberately absent: they are the read-only,
+// token-less views the MCP tools serve.
+var yardDockActIdents = []string{
+	"AppointmentReschedule", "NewAppointmentReschedule", "AppointmentRescheduler", "RescheduleAppointment",
+	"RescheduleAppointmentRequest", "RescheduleProposal", "RescheduleOutcome", "RescheduleIdempotencyKey",
+	"MintReschedule", "VerifyReschedule", "DockClient", "NewDockClient",
+}
+
 // usesReleaseWork reports the selector name when n is usecases.ReleaseWork or
 // usecases.NewReleaseWork.
 func usesReleaseWork(n ast.Node) (string, bool) {
@@ -465,7 +487,8 @@ func usesReleaseWork(n ast.Node) (string, bool) {
 	}
 	switch sel.Sel.Name {
 	case "ReleaseWork", "NewReleaseWork", "WithExceptionContext", "ExceptionContextResult", "ReleaseWorkOption",
-		"LaborReallocation", "NewLaborReallocation", "ReallocationProposal", "ReallocationProposals", "ReallocationOutcome", "ErrProposalMismatch":
+		"LaborReallocation", "NewLaborReallocation", "ReallocationProposal", "ReallocationProposals", "ReallocationOutcome", "ErrProposalMismatch",
+		"AppointmentReschedule", "NewAppointmentReschedule", "RescheduleProposal", "RescheduleOutcome":
 		return sel.Sel.Name, true
 	}
 	return sel.Sel.Name, false

@@ -106,6 +106,12 @@ const sidebar: SidebarsConfig = {
         },
         {
           type: "doc",
+          id: "api-reference/rest/get-yard-dock-brief",
+          label: "Yard-and-dock brief of one site (ADR 0035).",
+          className: "api-method get",
+        },
+        {
+          type: "doc",
           id: "api-reference/rest/get-stuck-transfers",
           label: "Stuck network transfers (ADR 0019).",
           className: "api-method get",
@@ -154,6 +160,18 @@ const sidebar: SidebarsConfig = {
           type: "doc",
           id: "api-reference/rest/post-reallocation-approval",
           label: "Approve one move and delegate assign_labor (ADR 0029, ADR 0031).",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/rest/post-reschedule-proposal",
+          label: "Propose rescheduling one at-risk dock appointment (ADR 0035).",
+          className: "api-method post",
+        },
+        {
+          type: "doc",
+          id: "api-reference/rest/post-reschedule-approval",
+          label: "Approve the reschedule and delegate it to dock-scheduling (ADR 0035).",
           className: "api-method post",
         },
       ],

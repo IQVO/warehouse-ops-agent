@@ -93,6 +93,19 @@ type Handlers struct {
 	// both /labor-reallocation routes. Like ReleaseWork it is wired here and
 	// NOWHERE else; the MCP server holds only the token-less outlook.
 	LaborReallocation *usecases.LaborReallocation
+
+	// YardDockBrief is the ADR-0035 read side: the ranked yard-and-dock brief.
+	// Nil (neither DOCK_SCHEDULING_MCP_ENDPOINT nor YARD_MANAGEMENT_MCP_ENDPOINT)
+	// answers 503 on GET /yard-dock-brief.
+	YardDockBrief *usecases.YardDockBrief
+
+	// AppointmentReschedule is the ADR-0035 act slice #3: the human-gated
+	// propose -> approve -> execute reschedule of ONE at-risk dock
+	// appointment. Nil (no DOCK_SCHEDULING_A2A_URL) answers 503 on both
+	// /yard-dock/reschedule routes. Like ReleaseWork and LaborReallocation it
+	// is wired here and NOWHERE else; the MCP server holds only the
+	// token-less outlook.
+	AppointmentReschedule *usecases.AppointmentReschedule
 	// MCPHandler is this agent's own inbound MCP server
 	// (internal/adapters/inbound/mcp), mounted at /mcp on this SAME chi
 	// router (ADR-0010) so MCP traffic gets the identical otelchi trace,
@@ -145,8 +158,9 @@ func NewRouter(h *Handlers, serviceName string) *chi.Mux {
 	r.Get("/transfer-watch/stuck", h.getStuckTransfers)
 	r.Get("/transfer-watch/transfers/{id}", h.getTransferStatus)
 	r.Get("/transfer-watch/imbalance", h.getNetworkImbalance)
+	r.Get("/yard-dock-brief", h.getYardDockBrief)
 
-	// The act slices (ADR 0027, ADR 0029): the only POST routes on this agent,
+	// The act slices (ADR 0027, ADR 0029, ADR 0035): the only POST routes on this agent,
 	// each behind the route-scoped Idempotency-Key middleware (ADR 0030).
 	keyed := r.With(requireIdempotencyKey(h.Idempotency))
 	keyed.Post("/act/release-next-work/proposals", h.postReleaseProposal)
@@ -154,6 +168,9 @@ func NewRouter(h *Handlers, serviceName string) *chi.Mux {
 	// The labor-reallocation act slice (ADR 0029): the second pair.
 	keyed.Post("/labor-reallocation/proposals", h.postReallocationProposal)
 	keyed.Post("/labor-reallocation/proposals/{proposalId}/approvals", h.postReallocationApproval)
+	// The yard-and-dock act slice (ADR 0035): the third pair.
+	keyed.Post("/yard-dock/reschedule/proposals", h.postRescheduleProposal)
+	keyed.Post("/yard-dock/reschedule/proposals/{proposalId}/approvals", h.postRescheduleApproval)
 	// DEPRECATED verb route (ADR 0031): the same handler, keyless as before,
 	// announcing its Sunset date on every answer. Not in apis/openapi.yaml.
 	r.With(deprecatedRoute).Post("/labor-reallocation/proposals/{proposalId}/approve", h.postReallocationApproval)

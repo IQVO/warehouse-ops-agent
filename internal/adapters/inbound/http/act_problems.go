@@ -35,7 +35,9 @@ type actProblem struct {
 // Classes (ADR 0033 holds the reasons):
 //   - the approvals consume the confirmation token's nonce BEFORE delegating
 //     (usecases/release_work.go Approve: consume then releaser.ReleaseNextWork;
-//     usecases/labor_reallocation.go Approve: consume then assigner.AssignLabor),
+//     usecases/labor_reallocation.go Approve: consume then assigner.AssignLabor;
+//     usecases/appointment_reschedule.go Approve: consume then
+//     rescheduler.RescheduleAppointment),
 //     so every peer refusal that follows the delegation is an OUTCOME: the
 //     token is spent (state committed in-process) and a re-execution under a
 //     new key could only answer token-already-used;
@@ -60,6 +62,19 @@ var actProblemCatalogue = []actProblem{
 		detail: "workforce-management rejected the move on a domain rule"},
 	{slug: "unknown-work-planning-path", status: nethttp.StatusNotFound, class: classOutcome, match: ports.ErrUnknownWorkPlanningPath},
 	{slug: "assignment-not-found", status: nethttp.StatusNotFound, class: classOutcome, match: ports.ErrAssignmentNotFound},
+	// ADR 0035, act slice #3. The propose refusals read live dock state, so
+	// they are RETRYABLE; the post-consume peer refusals are OUTCOME, as the
+	// other slices' are.
+	{slug: "no-at-risk-appointment", status: nethttp.StatusConflict, class: classRetryable, match: usecases.ErrNoAtRiskAppointment},
+	{slug: "appointment-not-at-risk", status: nethttp.StatusConflict, class: classRetryable, match: usecases.ErrAppointmentNotAtRisk},
+	{slug: "no-reschedule-slot", status: nethttp.StatusConflict, class: classRetryable, match: usecases.ErrNoRescheduleSlot},
+	{slug: "reschedule-invalid", status: nethttp.StatusBadRequest, class: classOutcome, match: ports.ErrRescheduleInvalid},
+	{slug: "appointment-changed", status: nethttp.StatusConflict, class: classOutcome, match: ports.ErrAppointmentChanged,
+		detail: "the appointment changed since it was proposed; read it again and propose again"},
+	{slug: "reschedule-rejected", status: nethttp.StatusConflict, class: classOutcome, match: ports.ErrRescheduleRejected,
+		detail: "dock-scheduling rejected the reschedule on a domain rule"},
+	{slug: "appointment-not-found", status: nethttp.StatusNotFound, class: classOutcome, match: ports.ErrAppointmentNotFound},
+	{slug: "dock-agent-unreachable", status: nethttp.StatusBadGateway, class: classRetryable, match: ports.ErrDockAgentUnreachable},
 	{slug: "work-planning-unreachable", status: nethttp.StatusBadGateway, class: classRetryable, match: ports.ErrWorkPlanningUnreachable},
 	{slug: "workforce-agent-unreachable", status: nethttp.StatusBadGateway, class: classRetryable, match: ports.ErrWorkforceAgentUnreachable},
 }

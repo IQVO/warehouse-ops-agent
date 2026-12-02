@@ -76,6 +76,21 @@ type Deps struct {
 	// is REST-only and must never appear in this struct; the zerowrite
 	// fitness tests fail the build if it does.
 	LaborReallocationOutlook *usecases.LaborReallocationOutlook
+
+	// YardDockBrief is the ADR-0035 read side: the ranked yard-and-dock
+	// brief (authority L1). Nil (neither DOCK_SCHEDULING_MCP_ENDPOINT nor
+	// YARD_MANAGEMENT_MCP_ENDPOINT) means get_yard_dock_brief is simply not
+	// registered.
+	YardDockBrief *usecases.YardDockBrief
+
+	// RescheduleOutlook is the READ half of the ADR-0035 act slice #3: the
+	// one at-risk appointment and the next valid slot, with no confirmation
+	// token (authority L2). Nil (no DOCK_SCHEDULING_MCP_ENDPOINT) means
+	// propose_reschedule_appointment is simply not registered. The ACT half
+	// (usecases.AppointmentReschedule, with the token signer and the write
+	// port) is REST-only and must never appear in this struct; the zerowrite
+	// fitness tests fail the build if it does.
+	RescheduleOutlook *usecases.RescheduleOutlook
 }
 
 // --- get_daily_brief -----------------------------------------------------
@@ -256,7 +271,8 @@ func (d Deps) explainTravelFactor(ctx context.Context, in explainTravelFactorInp
 // find_master_data_gaps, get_inbound_outlook, the three transfer-watch
 // tools and the two network-outlook tools are registered only when their
 // use case is wired (see each one's own nil check below), plus
-// labor_reallocation_outlook (authority L2) — up to thirteen tools total,
+// labor_reallocation_outlook (authority L2), get_yard_dock_brief (L1) and
+// propose_reschedule_appointment (L2) — up to fifteen tools total,
 // every one of them read-only. This agent has no write tool at all.
 func (d Deps) registerTools(server *mcp.Server) {
 	readOnly := true
@@ -333,6 +349,7 @@ func (d Deps) registerTools(server *mcp.Server) {
 		}, d.getNetworkNodeOutlook)
 	}
 	d.registerLaborReallocationTool(server, readOnly)
+	d.registerYardDockTools(server, readOnly)
 }
 
 // registerLaborReallocationTool adds labor_reallocation_outlook (ADR 0029,
@@ -347,6 +364,27 @@ func (d Deps) registerLaborReallocationTool(server *mcp.Server, readOnly bool) {
 		Description: "Rank at most three moves that would cover an understaffed process path with associates a human offers, from workforce-management's get_staffing_gap readings (siteCode, shiftId, toPathId, candidates). Each move carries reason codes, the verbatim staffing readings it rests on and the next read-only check; candidates that cannot move are reported with the reason. It never invents an associate or a quantity, and moves nobody off a path that is not above its plannedHeads. Recommendation only (authority L2): it issues no confirmation token and has no write path; placing an associate is a separate, human-approved REST step this server does not offer.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: readOnly},
 	}, d.laborReallocationOutlook)
+}
+
+// registerYardDockTools adds get_yard_dock_brief (authority L1) and
+// propose_reschedule_appointment (authority L2) when their read-only use cases
+// are wired (ADR 0035). They stay in this file so the zero-write fitness test
+// scans their ReadOnlyHint like every sibling.
+func (d Deps) registerYardDockTools(server *mcp.Server, readOnly bool) {
+	if d.YardDockBrief != nil {
+		addTool(server, &mcp.Tool{
+			Name:        "get_yard_dock_brief",
+			Description: "Brief one site's yard and dock from dock-scheduling and yard-management reads: appointments at risk (list_at_risk_appointments) with the door and the trailers involved, ranked soonest window first; dwell outliers (get_yard_dwell_report rows and trailers on the yard board past the site's own get_yard_policy dwell threshold for their kind), ranked by the minutes over the threshold; and holds that block an open move (list_moves REQUESTED and CLAIMED against the board's trailer holds), ranked by due time. Every item carries the source tool and ids. Each section carries its own omitted reason ('not-configured' when that upstream's endpoint is unset, or the failure) and complete flag; an omitted section is NOT 'nothing to report'. Read-only: it only reports, it never books, moves, holds or releases anything.",
+			Annotations: &mcp.ToolAnnotations{ReadOnlyHint: readOnly},
+		}, d.getYardDockBrief)
+	}
+	if d.RescheduleOutlook != nil {
+		addTool(server, &mcp.Tool{
+			Name:        "propose_reschedule_appointment",
+			Description: "Choose ONE at-risk dock appointment and the next valid slot on its own door, from dock-scheduling's reads only (list_at_risk_appointments, get_dock_calendar, get_door_availability): the earliest slot of the appointment's own length that starts no earlier than now, its original start and the carrier's reported ETA, sits on the site's slot grid and lies wholly in free time. Optionally restrict to one appointmentId. Answers the appointment, the proposed window, reason codes, the verbatim readings it rests on, the next read-only check and the at-risk appointments it passed over with the reason. Recommendation only (authority L2): it issues no confirmation token and has no write path; moving the appointment is a separate, human-approved REST step this server does not offer.",
+			Annotations: &mcp.ToolAnnotations{ReadOnlyHint: readOnly},
+		}, d.proposeRescheduleAppointment)
+	}
 }
 
 // addTool registers one tool. It centralises the cross-cutting concerns

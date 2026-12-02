@@ -16,11 +16,11 @@ info:
     name: warehouse-ops-agent maintainers
     url: https://github.com/IQVO/warehouse-ops-agent
   description: >
-    Thirteen GET routes (health, daily brief, flow-balance, travel-factor
+    Fourteen GET routes (health, daily brief, flow-balance, travel-factor
     explanation, the console-bff order-lifecycle and WMS/WES dashboards,
-    runtime signals, master-data gaps, inbound outlook, transfer watch)
-    and the four POST routes of the two human-gated act slices (ADR 0027,
-    ADR 0029). Every POST takes an Idempotency-Key (ADR 0030, fleet REST
+    runtime signals, master-data gaps, inbound outlook, transfer watch,
+    yard-dock brief) and the six POST routes of the three human-gated act
+    slices (ADR 0027, ADR 0029, ADR 0035). Every POST takes an Idempotency-Key (ADR 0030, fleet REST
     guideline section 2). Optional capabilities that the composition root
     has not wired answer 503 with problem type not-configured rather than
     panicking.
@@ -287,6 +287,38 @@ paths:
                 $ref: "#/components/schemas/GenericJSON"
         "502": { $ref: "#/components/responses/UpstreamUnavailable" }
         "503": { $ref: "#/components/responses/NotConfigured" }
+  /yard-dock-brief:
+    get:
+      tags: [network]
+      summary: Yard-and-dock brief of one site (ADR 0035).
+      operationId: getYardDockBrief
+      parameters:
+        - name: siteId
+          in: query
+          required: true
+          schema: { type: string }
+          description: The site code (the facility-layout siteCode, e.g. WH1).
+      description: >
+        The ranked read-side brief of one site, correlated from
+        dock-scheduling (list_at_risk_appointments) and yard-management
+        (get_yard_board, get_yard_policy, get_yard_dwell_report, list_moves):
+        appointments at risk with the door and the trailers involved, dwell
+        outliers against the site's own declared thresholds, and holds that
+        block an open move. Ranking is deterministic and every item carries
+        the source tool and ids. Each section carries its own omitted reason
+        and complete flag; every read unreachable is a 502; neither
+        DOCK_SCHEDULING_MCP_ENDPOINT nor YARD_MANAGEMENT_MCP_ENDPOINT set is
+        a 503.
+      responses:
+        "200":
+          description: The yard-and-dock brief; each section carries its own reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericJSON"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/UpstreamUnavailable" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
   /transfer-watch/stuck:
     get:
       tags: [network]
@@ -375,7 +407,7 @@ paths:
         The human-gated act slice: returns a confirmation token the
         operator must present to /approvals. This route — and its sibling
         approval route — is one of the two write surfaces of this agent
-        (the other is /labor-reallocation, ADR 0029).
+        (the others are /labor-reallocation, ADR 0029, and /yard-dock, ADR 0035).
       requestBody:
         required: true
         content:
@@ -538,6 +570,96 @@ paths:
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "502": { $ref: "#/components/responses/UpstreamUnavailable" }
         "503": { $ref: "#/components/responses/NotConfigured" }
+  /yard-dock/reschedule/proposals:
+    post:
+      tags: [act]
+      summary: Propose rescheduling one at-risk dock appointment (ADR 0035).
+      operationId: postRescheduleProposal
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      description: >
+        Third human-gated act slice. Chooses ONE at-risk appointment (the
+        top-ranked one with a valid slot, or the named appointmentId) and the
+        next valid slot on its own door, from dock-scheduling's reads only,
+        and returns it with one confirmation token bound to that exact change
+        (appointment, door, window and the version read). Nothing is executed
+        until the approvals route is called with that token. The same
+        proposal, without a token, is the propose_reschedule_appointment MCP
+        tool (the shadow stage).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [siteId]
+              properties:
+                siteId: { type: string }
+                appointmentId: { type: string }
+      responses:
+        "200":
+          description: The proposed change with its proposal id, token and expiry.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericJSON"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "502": { $ref: "#/components/responses/UpstreamUnavailable" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+  /yard-dock/reschedule/proposals/{proposalId}/approvals:
+    post:
+      tags: [act]
+      summary: Approve the reschedule and delegate it to dock-scheduling (ADR 0035).
+      operationId: postRescheduleApproval
+      description: >
+        Second step of the yard-and-dock act slice (ADR 0035): records an
+        approval of the proposed change with its confirmation token and
+        approver, and delegates ONE reschedule to dock-scheduling's
+        book_or_reschedule_appointment skill (operation=reschedule) over A2A,
+        with the proposal id, the approver and an idempotency key derived from
+        the proposal id. dock-scheduling keeps every invariant and refuses a
+        change made since the proposal (409 appointment-changed). An expired
+        token is a 410.
+      parameters:
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, approvedBy]
+              properties:
+                token: { type: string }
+                approvedBy: { type: string }
+      responses:
+        "200":
+          description: The executed reschedule.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericJSON"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "410": { $ref: "#/components/responses/Gone" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "502": { $ref: "#/components/responses/UpstreamUnavailable" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
 components:
   parameters:
     PathId:
@@ -563,11 +685,13 @@ components:
         used); and, because an approval spends its single-use token before
         it delegates, a peer refusal that arrived after that spend (409 no
         pending work to release, 409 the move was rejected on a domain
-        rule, 404 the path or the assignment is unknown): these are
+        rule, 409 the appointment changed since it was proposed, 404 the
+        path, the assignment or the appointment is unknown): these are
         replayed under the same key, never re-sent with a new one. A
         refusal that only reflects the peers' state at the time — 409 the
         release is not currently recommended, 409 evidence incomplete,
-        409 the target path is not understaffed, 409 no reallocation move —
+        409 the target path is not understaffed, 409 no reallocation move,
+        409 no at-risk appointment or no valid slot —
         stores nothing and releases the key (ADR 0033): retry the SAME key
         once the state changed; a different body under a released key is a
         new request, not a conflict. Use a NEW key for each new submit.
