@@ -289,6 +289,18 @@ type Config struct {
 	// WORKFORCE_MANAGEMENT_MCP_ENDPOINT (the staffing reads behind the
 	// proposals).
 	WorkforceManagementA2AURL string
+
+	// DockSchedulingA2AURL is DOCK_SCHEDULING_A2A_URL, the base URL of the
+	// dock-scheduling A2A agent the yard-and-dock act slice (ADR 0035, act
+	// slice #3) delegates book_or_reschedule_appointment
+	// (operation=reschedule) to. Empty (the default) turns the act off: both
+	// /yard-dock/reschedule routes answer 503 and no write adapter is built;
+	// the read side (the brief, the token-less reschedule proposal) still
+	// works from the MCP endpoints, which is the shadow stage. A malformed
+	// value is a startup error, never silently dropped. Setting it also
+	// requires DOCK_SCHEDULING_MCP_ENDPOINT (the dock reads behind the
+	// proposals).
+	DockSchedulingA2AURL string
 }
 
 // ActConfig configures the act slice (ADR 0027): the one human-confirmed

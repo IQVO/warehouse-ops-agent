@@ -79,6 +79,16 @@ Every act POST takes an `Idempotency-Key`
 `labor_reallocation_outlook` (authority L2): the same ranking with no token and
 no write path.
 
+The **third** human-gated write
+([ADR 0035](./adr/0035-yard-and-dock-slice.md)) is the yard-and-dock slice:
+opt-in REST routes `POST /yard-dock/reschedule/proposals` and
+`POST /yard-dock/reschedule/proposals/{proposalId}/approvals` (ONE at-risk dock
+appointment and the next valid slot on its own door, with one token; approving
+delegates ONE reschedule to dock-scheduling's `book_or_reschedule_appointment`
+A2A skill, `operation=reschedule`), deliberately unreachable from MCP and from
+the LLM. The read side is `GET /yard-dock-brief` and two MCP tools:
+`get_yard_dock_brief` (L1) and `propose_reschedule_appointment` (L2, no token).
+
 ## What is not yet exposed
 
 `order-management`'s outbound MCP client

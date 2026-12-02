@@ -84,8 +84,8 @@ type outboundClients struct {
 	// dockScheduling and yardManagement are the ADR-0032 yard clients (read
 	// tools only; both servers also publish L3 write tools this agent never
 	// calls). Each is nil when its *_MCP_ENDPOINT is unset (fail-open, ADR
-	// 0023), which is the default: the yard is OFF. No use case consumes
-	// them yet.
+	// 0023), which is the default: the yard is OFF. The ADR-0035 yard-dock
+	// slice (cmd/agent/yard_dock.go) consumes them.
 	dockScheduling ports.DockSchedulingClient
 	yardManagement ports.YardManagementClient
 	telemetry      ports.TelemetryReader
@@ -177,7 +177,7 @@ func newProcessPathManagementClient(cfg config.Config) ports.ProcessPathManageme
 
 // newDockSchedulingClient builds the dock-scheduling MCP client (its seven
 // read tools only, ADR 0032), or nil when no endpoint is configured
-// (fail-open, the default). No use case consumes the client yet.
+// (fail-open, the default). The ADR-0035 yard-dock slice consumes it.
 func newDockSchedulingClient(cfg config.Config) ports.DockSchedulingClient {
 	return newMCPClient("dock-scheduling", cfg.DockScheduling.Endpoint, func(c mcpclient.Config) ports.DockSchedulingClient {
 		return mcpclient.NewDockScheduling(c)
@@ -186,7 +186,7 @@ func newDockSchedulingClient(cfg config.Config) ports.DockSchedulingClient {
 
 // newYardManagementClient builds the yard-management MCP client (its ten
 // read tools only, ADR 0032), or nil when no endpoint is configured
-// (fail-open, the default). No use case consumes the client yet.
+// (fail-open, the default). The ADR-0035 yard-dock slice consumes it.
 func newYardManagementClient(cfg config.Config) ports.YardManagementClient {
 	return newMCPClient("yard-management", cfg.YardManagement.Endpoint, func(c mcpclient.Config) ports.YardManagementClient {
 		return mcpclient.NewYardManagement(c)

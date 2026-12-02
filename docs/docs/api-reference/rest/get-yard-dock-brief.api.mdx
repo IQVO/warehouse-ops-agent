@@ -1,0 +1,71 @@
+---
+id: get-yard-dock-brief
+title: "Yard-and-dock brief of one site (ADR 0035)."
+description: "The ranked read-side brief of one site, correlated from dock-scheduling (list_at_risk_appointments) and yard-management (get_yard_board, get_yard_policy, get_yard_dwell_report, list_moves): appointments at risk with the door and the trailers involved, dwell outliers against the site's own declared thresholds, and holds that block an open move. Ranking is deterministic and every item carries the source tool and ids. Each section carries its own omitted reason and complete flag; every read unreachable is a 502; neither DOCK_SCHEDULING_MCP_ENDPOINT nor YARD_MANAGEMENT_MCP_ENDPOINT set is a 503."
+sidebar_label: "Yard-and-dock brief of one site (ADR 0035)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Yard-and-dock brief of one site (ADR 0035)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/yard-dock-brief"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+The ranked read-side brief of one site, correlated from dock-scheduling (list_at_risk_appointments) and yard-management (get_yard_board, get_yard_policy, get_yard_dwell_report, list_moves): appointments at risk with the door and the trailers involved, dwell outliers against the site's own declared thresholds, and holds that block an open move. Ranking is deterministic and every item carries the source tool and ids. Each section carries its own omitted reason and complete flag; every read unreachable is a 502; neither DOCK_SCHEDULING_MCP_ENDPOINT nor YARD_MANAGEMENT_MCP_ENDPOINT set is a 503.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-yard-dock-brief.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-yard-dock-brief.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-yard-dock-brief.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      
