@@ -39,6 +39,9 @@ const (
 	// SkipAvailabilityUnavailable is set by the use case when the door's
 	// availability could not be read.
 	SkipAvailabilityUnavailable = "availability_unavailable"
+	// SkipCandidateLimitReached is set by the use case for an at-risk
+	// appointment ranked below the per-call examination bound.
+	SkipCandidateLimitReached = "candidate_limit_reached"
 )
 
 // at-risk causes dock-scheduling publishes (list_at_risk_appointments).

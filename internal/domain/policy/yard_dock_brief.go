@@ -149,6 +149,7 @@ type AtRiskItem struct {
 	WindowEnd              time.Time
 	ETAAt                  *time.Time
 	MinutesPastWindowStart *int
+	CheckedIn              bool
 	Trailers               []InvolvedTrailer
 	Sources                []YardDockSource
 }
@@ -209,7 +210,7 @@ func rankAtRisk(in YardDockInputs) []AtRiskItem {
 	for _, a := range in.AtRisk {
 		item := AtRiskItem{
 			AppointmentId: a.AppointmentId, DoorCode: a.DoorCode, Direction: a.Direction, CarrierSCAC: a.CarrierSCAC,
-			Cause: a.AtRiskCause, Version: a.Version, WindowStart: a.WindowStart, WindowEnd: a.WindowEnd, ETAAt: a.ETAAt,
+			Cause: a.AtRiskCause, Version: a.Version, WindowStart: a.WindowStart, WindowEnd: a.WindowEnd, ETAAt: a.ETAAt, CheckedIn: a.CheckedIn,
 			Sources: []YardDockSource{{Tool: toolDockAtRisk, IDs: []string{a.AppointmentId}}},
 		}
 		if a.ETAAt != nil {
