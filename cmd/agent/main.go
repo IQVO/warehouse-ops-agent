@@ -94,20 +94,12 @@ func run() error {
 		return err
 	}
 
-	mcpDeps := inboundmcp.Deps{
-		DailyBrief:          decision.dailyBrief,
-		FlowBalanceAdvisory: decision.flowBalance,
-		ExplainTravelFactor: decision.explainTravelFactor,
-		StrandedReservation: decision.strandedReservation,
-		MasterDataGaps:      decision.masterDataGaps,
-		InboundOutlook:      decision.inboundOutlook,
-		TransferWatch:       decision.transferWatch,
-		NetworkOrderOutlook: decision.networkOrderOutlook,
-		NetworkNodeOutlook:  decision.networkNodeOutlook,
-		// Only the token-less outlook: the act half (laborReallocation) is
-		// REST-only and is NOT here, by design.
-		LaborReallocationOutlook: laborOutlook,
+	yd, err := newYardDock(cfg, logger, clients.dockScheduling, clients.yardManagement)
+	if err != nil {
+		return err
 	}
+
+	mcpDeps := newMCPDeps(decision, laborOutlook, yd)
 	mcpHandler := inboundmcp.Handler(inboundmcp.NewServer(mcpDeps))
 
 	idempotency, err := newIdempotencyStore()
@@ -130,6 +122,10 @@ func run() error {
 		ReleaseWork: releaseWork,
 		// LaborReallocation is the ADR-0029 act slice #2, REST-only as well.
 		LaborReallocation: laborReallocation,
+		// YardDockBrief is the ADR-0035 read side; AppointmentReschedule the
+		// act slice #3, REST-only as well.
+		YardDockBrief:         yd.brief,
+		AppointmentReschedule: yd.act,
 		// Idempotency backs the Idempotency-Key on every act POST (ADR 0030).
 		Idempotency: idempotency,
 		// MCPHandler mounts /mcp on the SAME chi router as every REST
@@ -186,6 +182,7 @@ func serveAgent(cfg config.Config, logger *slog.Logger, serviceName string, hand
 			"pick_face_replenishment_endpoint_configured", cfg.PickFaceReplenishment.Endpoint != "",
 			"process_path_management_endpoint_configured", cfg.ProcessPathManagement.Endpoint != "",
 			"dock_scheduling_endpoint_configured", cfg.DockScheduling.Endpoint != "",
+			"dock_scheduling_a2a_configured", cfg.DockSchedulingA2AURL != "",
 			"yard_management_endpoint_configured", cfg.YardManagement.Endpoint != "",
 			"path_targets", len(cfg.PathTargets),
 		)
@@ -305,4 +302,28 @@ func newLogReader(lokiURL string) ports.LogReader {
 		return nil
 	}
 	return logs.NewLokiReader(lokiURL, 5*time.Second)
+}
+
+// newMCPDeps assembles this agent's own MCP server's dependencies. It holds
+// ONLY read-side use cases: the act halves (releaseWork, laborReallocation,
+// yd.act) are REST-only and are deliberately not parameters here.
+func newMCPDeps(decision decisionSupport, laborOutlook *usecases.LaborReallocationOutlook, yd yardDock) inboundmcp.Deps {
+	return inboundmcp.Deps{
+		DailyBrief:          decision.dailyBrief,
+		FlowBalanceAdvisory: decision.flowBalance,
+		ExplainTravelFactor: decision.explainTravelFactor,
+		StrandedReservation: decision.strandedReservation,
+		MasterDataGaps:      decision.masterDataGaps,
+		InboundOutlook:      decision.inboundOutlook,
+		TransferWatch:       decision.transferWatch,
+		NetworkOrderOutlook: decision.networkOrderOutlook,
+		NetworkNodeOutlook:  decision.networkNodeOutlook,
+		// Only the token-less outlook: the act half (laborReallocation) is
+		// REST-only and is NOT here, by design.
+		LaborReallocationOutlook: laborOutlook,
+		// The yard-dock read side: the brief and the token-less reschedule
+		// outlook. The act half (yd.act) is REST-only and NOT here.
+		YardDockBrief:     yd.brief,
+		RescheduleOutlook: yd.outlook,
+	}
 }
