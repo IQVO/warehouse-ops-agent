@@ -5,8 +5,8 @@ package zerowrite
 // its executable boundary, so "the lookup grew teeth" can only happen by
 // editing these assertions in a reviewed change:
 //
-//  1. the a2a adapter package holds exactly THREE client types (the two
-//     write clients of ADR 0027/0029 and this read-only one);
+//  1. the a2a adapter package holds exactly FOUR client types (the three
+//     write clients of ADR 0027/0029/0035 and this read-only one);
 //  2. the new client implements the read port only (one exported method),
 //     and the write verb stays on the write client alone;
 //  3. the read port declares a single read verb;
@@ -39,6 +39,8 @@ const (
 	releaseClientRcv = "Client"
 	laborClientRcv   = "LaborClient"
 	laborClientGo    = "labor.go"
+	dockClientRcv    = "DockClient"
+	dockClientGo     = "dock.go"
 )
 
 // readSkillsAllowed is every exception-management skill the lookup client
@@ -196,29 +198,33 @@ func a2aAdapterFile(t *testing.T, name string) string {
 	return ""
 }
 
-// (1) The adapter package holds exactly three client types: the release
-// client (ADR 0027), the labor client (ADR 0029) and the read-only lookup.
-func TestA2AAdapterHoldsExactlyThreeClients(t *testing.T) {
+// (1) The adapter package holds exactly four client types: the release
+// client (ADR 0027), the labor client (ADR 0029), the dock client (ADR 0035)
+// and the read-only lookup. This is the allow-list of outbound A2A clients of
+// this agent: a fifth is its own ADR and an edit here.
+func TestA2AAdapterHoldsExactlyFourClients(t *testing.T) {
 	var clients []string
 	for _, path := range a2aAdapterFiles(t) {
 		clients = append(clients, exportedStructTypes(parsed(t, path))...)
 	}
-	requireEqual(t, "exported client types in internal/adapters/outbound/a2a", clients, []string{releaseClientRcv, laborClientRcv, exceptionRecv})
+	requireEqual(t, "exported client types in internal/adapters/outbound/a2a", clients, []string{releaseClientRcv, laborClientRcv, dockClientRcv, exceptionRecv})
 }
 
 // (2) The lookup client implements the read port only; the write verb stays
 // on the write client alone.
 func TestExceptionClientImplementsOnlyTheReadPort(t *testing.T) {
-	var onException, onRelease, onLabor []string
+	var onException, onRelease, onLabor, onDock []string
 	for _, path := range a2aAdapterFiles(t) {
 		f := parsed(t, path)
 		onException = append(onException, exportedMethodsOf(f, exceptionRecv)...)
 		onRelease = append(onRelease, exportedMethodsOf(f, releaseClientRcv)...)
 		onLabor = append(onLabor, exportedMethodsOf(f, laborClientRcv)...)
+		onDock = append(onDock, exportedMethodsOf(f, dockClientRcv)...)
 	}
 	requireEqual(t, "exported methods of ExceptionClient", onException, []string{"OpenExceptions"})
 	requireEqual(t, "exported methods of Client (the release write-port implementation)", onRelease, []string{"ReleaseNextWork"})
 	requireEqual(t, "exported methods of LaborClient (the labor write-port implementation)", onLabor, []string{"AssignLabor"})
+	requireEqual(t, "exported methods of DockClient (the dock write-port implementation)", onDock, []string{"RescheduleAppointment"})
 }
 
 // (3) The read port declares one read verb and nothing else.
@@ -254,7 +260,9 @@ func TestExceptionClientCallsOnlyAllowListedReadSkills(t *testing.T) {
 	writeSide := map[string]bool{"releaseSkill": true, "WorkReleaser": true, "ReleasedWork": true, "ReleaseNextWork": true,
 		"ErrWorkPlanningUnreachable": true, "ErrNoPendingWork": true, "ErrUnknownWorkPlanningPath": true,
 		"assignLaborSkill": true, "LaborAssigner": true, "AssignLabor": true, "AssignLaborRequest": true,
-		"ErrAssignmentRejected": true, "ErrAssignmentNotFound": true, "ErrAssignmentInvalid": true, "ErrWorkforceAgentUnreachable": true}
+		"ErrAssignmentRejected": true, "ErrAssignmentNotFound": true, "ErrAssignmentInvalid": true, "ErrWorkforceAgentUnreachable": true,
+		"bookOrRescheduleSkill": true, "AppointmentRescheduler": true, "RescheduleAppointment": true, "RescheduleAppointmentRequest": true,
+		"ErrRescheduleRejected": true, "ErrAppointmentChanged": true, "ErrAppointmentNotFound": true, "ErrRescheduleInvalid": true, "ErrDockAgentUnreachable": true}
 	ast.Inspect(f, func(n ast.Node) bool {
 		if name := identName(n); writeSide[name] {
 			t.Errorf("exceptions.go references the write side (%s) — the lookup client must stay read-only", name)
@@ -272,11 +280,11 @@ func sortedKeys(m map[string]bool) []string {
 	return out
 }
 
-// writeSkills are the two skills this agent may ever ask a peer to EXECUTE
-// (ADR 0027, ADR 0029); readSkillsAllowed are the read ones. Every skill
-// constant in the a2a adapter must be in exactly one of the two sets, so a
-// third write skill cannot be added without editing this file.
-var writeSkills = map[string]bool{"release_next_work": true, "assign_labor": true}
+// writeSkills are the three skills this agent may ever ask a peer to EXECUTE
+// (ADR 0027, ADR 0029, ADR 0035); readSkillsAllowed are the read ones. Every
+// skill constant in the a2a adapter must be in exactly one of the two sets, so
+// a fourth write skill cannot be added without editing this file.
+var writeSkills = map[string]bool{"release_next_work": true, "assign_labor": true, "book_or_reschedule_appointment": true}
 
 // (6) The adapter's skill constants are exactly the known write + read
 // skills, and each write client asks only its own write skill.
@@ -289,7 +297,7 @@ func TestA2ASkillConstantsAreExactlyTheKnownSkills(t *testing.T) {
 			}
 		}
 	}
-	want := []string{"release_next_work", "assign_labor", "find_exceptions"}
+	want := []string{"release_next_work", "assign_labor", "book_or_reschedule_appointment", "find_exceptions"}
 	requireEqual(t, "skill constants in internal/adapters/outbound/a2a", got, want)
 	for _, id := range got {
 		if !writeSkills[id] && !readSkillsAllowed[id] {
@@ -308,5 +316,31 @@ func TestLaborClientAsksOnlyAssignLabor(t *testing.T) {
 	}
 	if consts[asked[0]] != "assign_labor" {
 		t.Errorf("labor.go asks %q (%q), want assign_labor", asked[0], consts[asked[0]])
+	}
+}
+
+// (8) DockClient asks exactly one skill, book_or_reschedule_appointment, and
+// sends exactly one operation of it: reschedule. The other operation (book) is
+// not reachable from this agent.
+func TestDockClientAsksOnlyBookOrRescheduleWithOperationReschedule(t *testing.T) {
+	f := parsed(t, a2aAdapterFile(t, dockClientGo))
+	consts := stringConsts(f)
+	asked := askSkillArgs(f)
+	if len(asked) != 1 {
+		t.Fatalf("dock.go asks %v, want exactly one skill", asked)
+	}
+	if consts[asked[0]] != "book_or_reschedule_appointment" {
+		t.Errorf("dock.go asks %q (%q), want book_or_reschedule_appointment", asked[0], consts[asked[0]])
+	}
+	if consts["operationReschedule"] != "reschedule" {
+		t.Errorf("operationReschedule = %q, want reschedule", consts["operationReschedule"])
+	}
+	for name, v := range consts {
+		if strings.Contains(name, "peration") && v != "reschedule" {
+			t.Errorf("dock.go declares operation constant %s=%q: only reschedule may be sent", name, v)
+		}
+		if v == "book" {
+			t.Errorf("dock.go declares the book operation (%s): booking is not delegable from this agent", name)
+		}
 	}
 }

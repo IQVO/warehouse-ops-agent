@@ -26,13 +26,14 @@ const tracerName = "github.com/claudioed/warehouse-ops-agent/internal/adapters/o
 
 // skillAuthority is the authority level of every skill this agent may ask a
 // peer for (contracts G1/G2): the level the PEER declares on its card. The
-// two write skills are L3 (human-gated here, ADR 0027/0029); the exception
+// three write skills are L3 (human-gated here, ADR 0027/0029/0035); the exception
 // lookup is a read. A skill missing from this table is a programming error
 // caught by TestEverySkillHasADeclaredAuthority.
 var skillAuthority = map[string]string{
-	releaseSkill:        authority.L3,
-	assignLaborSkill:    authority.L3,
-	findExceptionsSkill: authority.L1,
+	releaseSkill:          authority.L3,
+	assignLaborSkill:      authority.L3,
+	bookOrRescheduleSkill: authority.L3,
+	findExceptionsSkill:   authority.L1,
 }
 
 // wellKnownPath is the Agent Card discovery path (A2A spec); served by every

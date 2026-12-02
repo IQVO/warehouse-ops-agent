@@ -1,9 +1,10 @@
 {{- /*
-The act slices' own HTTPRoute (ADR 0027, ADR 0029).
+The act slices' own HTTPRoute (ADR 0027, ADR 0029, ADR 0035).
 
 The act routes (POST /act/release-next-work/{proposals,approvals} and POST
 /labor-reallocation/proposals[/{proposalId}/approvals], plus the deprecated
-.../approve alias, ADR 0031) are the only writes this
+.../approve alias, ADR 0031, and POST /yard-dock/reschedule/proposals
+[/{proposalId}/approvals]) are the only writes this
 agent performs, and the endpoints are unauthenticated fleet-wide.
 Browsers are therefore kept off them at the EDGE as well as in the binary:
 this route carries a CORS plugin that allows only GET/OPTIONS, so a browser's
@@ -12,8 +13,8 @@ kept for everything else, because /mcp legitimately needs POST from a browser
 MCP client.
 
 Kong picks the most specific path, so <host path>/act and
-<host path>/labor-reallocation win over the host's PathPrefix route for those
-two prefixes only; every other path is unchanged. Rendered only
+<host path>/labor-reallocation and <host path>/yard-dock win over the host's
+PathPrefix route for those three prefixes only; every other path is unchanged. Rendered only
 when both the Gateway API route and the cors plugin are enabled (otherwise
 there is no CORS at the edge to narrow).
 */ -}}
@@ -70,6 +71,21 @@ spec:
             path:
               type: ReplacePrefixMatch
               replacePrefixMatch: /labor-reallocation
+      {{- end }}
+      backendRefs:
+        - name: {{ $fullname }}
+          port: {{ $.Values.service.port }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ printf "%s/yard-dock" (.path | trimSuffix "/") }}
+      {{- if $.Values.gatewayApi.stripPath }}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /yard-dock
       {{- end }}
       backendRefs:
         - name: {{ $fullname }}

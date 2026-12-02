@@ -64,6 +64,8 @@ func TestOnlyThePostConsumePeerRefusalsAreOutcomes(t *testing.T) {
 	want := map[string]bool{
 		"assignment-invalid": true, "no-pending-work": true, "assignment-rejected": true,
 		"unknown-work-planning-path": true, "assignment-not-found": true,
+		// ADR 0035: the reschedule approval's post-consume peer refusals.
+		"reschedule-invalid": true, "appointment-changed": true, "reschedule-rejected": true, "appointment-not-found": true,
 	}
 	for _, e := range inboundhttp.ReplayCatalogue() {
 		if e.Class == "OUTCOME" && !want[e.Slug] {

@@ -1,0 +1,1 @@
+{"parameters":[{"name":"siteId","in":"query","required":true,"schema":{"type":"string"},"description":"The site code (the facility-layout siteCode, e.g. WH1)."}]}
