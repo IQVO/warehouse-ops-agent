@@ -116,6 +116,7 @@ func TestServer_GetNetworkOrderOutlook_OverTheWire(t *testing.T) {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	if out["orderId"] != "ord-9" || out["generatedAt"] != "2026-10-24T12:00:00Z" {
 		t.Fatalf("echoed inputs: %v", out)
 	}
@@ -177,6 +178,7 @@ func TestServer_GetNetworkOrderOutlook_UnconfiguredSectionOmitsNotConfigured(t *
 		t.Fatalf("an unconfigured non-anchor upstream must omit its section, not fail the tool: %+v", res.Content)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	for _, section := range []string{"promises", "sourcing", "journeys"} {
 		omitted, _ := out[section].(map[string]any)["omitted"].(string)
 		if omitted == "" {
@@ -274,6 +276,7 @@ func TestServer_GetNetworkNodeOutlook_OverTheWire(t *testing.T) {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	if out["nodeId"] != "node-42" || out["generatedAt"] != "2026-10-24T18:30:00Z" {
 		t.Fatalf("echoed inputs: %v", out)
 	}

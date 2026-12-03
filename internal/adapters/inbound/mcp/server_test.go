@@ -149,7 +149,7 @@ func TestServer_ToolsListAndCall(t *testing.T) {
 	if res.IsError {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
-	sites, ok := res.StructuredContent.(map[string]any)["sites"]
+	sites, ok := plainJSON(res.StructuredContent.(map[string]any))["sites"]
 	if !ok {
 		t.Fatalf("no sites in structured content: %+v", res.StructuredContent)
 	}
@@ -171,7 +171,7 @@ func TestServer_ListOpenExceptions_OverTheWire(t *testing.T) {
 	if res.IsError {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
-	count, ok := res.StructuredContent.(map[string]any)["count"]
+	count, ok := plainJSON(res.StructuredContent.(map[string]any))["count"]
 	if !ok || count.(float64) != 1 {
 		t.Fatalf("count = %v, want 1", count)
 	}
@@ -235,6 +235,7 @@ func TestServer_GetFlowBalanceException_OverTheWire(t *testing.T) {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	if action, _ := out["recommendedAction"].(string); action != "assign_labor" {
 		t.Fatalf("recommendedAction = %v, want assign_labor", out["recommendedAction"])
 	}
