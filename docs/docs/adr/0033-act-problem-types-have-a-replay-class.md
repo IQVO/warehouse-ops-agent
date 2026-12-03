@@ -70,6 +70,14 @@ not where.
    | `assignment-not-found` | OUTCOME | 404 |
    | `work-planning-unreachable` | RETRYABLE | 502 |
    | `workforce-agent-unreachable` | RETRYABLE | 502 |
+   | `no-at-risk-appointment` | RETRYABLE | 409 |
+   | `appointment-not-at-risk` | RETRYABLE | 409 |
+   | `no-reschedule-slot` | RETRYABLE | 409 |
+   | `reschedule-invalid` | OUTCOME | 400 |
+   | `appointment-changed` | OUTCOME | 409 |
+   | `reschedule-rejected` | OUTCOME | 409 |
+   | `appointment-not-found` | OUTCOME | 404 |
+   | `dock-agent-unreachable` | RETRYABLE | 502 |
    | `idempotency-key-required` | FINAL | 400 |
    | `idempotency-key-invalid` | FINAL | 400 |
    | `idempotency-key-reused` | FINAL | 409 |
@@ -82,7 +90,12 @@ not where.
    | `upstream-unavailable` | RETRYABLE | 502 |
 
    A test holds this table equal to the catalogue
-   (`replay_class_catalogue_test.go`).
+   (`replay_class_catalogue_test.go`). The last eight rows were added by
+   [ADR 0035](./0035-yard-and-dock-slice.md) for its third act slice: its
+   three propose refusals read live dock state (RETRYABLE), its four
+   post-consume peer refusals follow the same OUTCOME proof as the other two
+   slices (`AppointmentReschedule.Approve`: consume, then
+   `rescheduler.RescheduleAppointment`), and an unreachable agent is a 502.
 
 3. **OUTCOME, the first real ones in the fleet.** An approval consumes the
    confirmation token's nonce BEFORE delegating — `ReleaseWork.Approve`

@@ -139,6 +139,7 @@ const sidebars: SidebarsConfig = {
         'adr/0032-yard-mcp-clients-dock-scheduling-and-yard-management',
         'adr/0033-act-problem-types-have-a-replay-class',
         'adr/0034-wes-edge-watch-pick-face-replenishment-and-task-interleaving',
+        'adr/0035-yard-and-dock-slice',
       ],
     },
   ],

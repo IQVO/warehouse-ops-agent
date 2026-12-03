@@ -134,6 +134,10 @@ spec:
             # no client is built (the yard is OFF by default).
             - name: DOCK_SCHEDULING_MCP_ENDPOINT
               value: {{ .Values.upstreams.dockScheduling.endpoint | quote }}
+            # ADR 0035, act slice #3: always rendered; empty = the reschedule
+            # act is OFF (no write adapter, both routes answer 503).
+            - name: DOCK_SCHEDULING_A2A_URL
+              value: {{ .Values.upstreams.dockScheduling.a2aEndpoint | quote }}
             - name: YARD_MANAGEMENT_MCP_ENDPOINT
               value: {{ .Values.upstreams.yardManagement.endpoint | quote }}
             # process-path-management (ADR 0026): the thirteenth client,

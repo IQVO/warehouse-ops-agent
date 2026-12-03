@@ -14,7 +14,9 @@ import (
 // dockSchedulingGoldenPath is a VERBATIM copy of dock-scheduling's own
 // published tool registry golden
 // (dock-scheduling: internal/adapters/inbound/mcp/testdata/tool_registry.golden.json,
-// pinned at dock-scheduling origin/develop eecbee17). Refresh it with
+// pinned at dock-scheduling origin/develop b807f1a; refreshed 2026-12-02, only
+// the write tools' idempotencyKey descriptions changed, no tool or schema
+// shape moved). Refresh it with
 //
 //	git -C ../dock-scheduling show origin/develop:internal/adapters/inbound/mcp/testdata/tool_registry.golden.json
 //

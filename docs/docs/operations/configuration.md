@@ -107,8 +107,8 @@ else changes.
 | `VENDOR_CONNECTIVITY_MCP_ENDPOINT` | empty | no | No vendor-connectivity client is built (fail-open, ADR 0025; wired, no consuming use case yet, so nothing else changes). | `internal/config/config.go` | `upstreams.vendorConnectivity.endpoint` |
 | `TASK_INTERLEAVING_MCP_ENDPOINT` | empty | no | No task-interleaving client is built (fail-open, ADR 0025; wired, no consuming use case yet, so nothing else changes). | `internal/config/config.go` | `upstreams.taskInterleaving.endpoint` |
 | `PICK_FACE_REPLENISHMENT_MCP_ENDPOINT` | empty | no | No pick-face-replenishment client is built (fail-open, ADR 0025; wired, no consuming use case yet, so nothing else changes). | `internal/config/config.go` | `upstreams.pickFaceReplenishment.endpoint` |
-| `DOCK_SCHEDULING_MCP_ENDPOINT` | empty | no | No dock-scheduling client is built and the reasoner gets no session for it (fail-open, ADR 0023; wired, no consuming use case yet, ADR 0032). Set to `http://dock-scheduling-mcp.warehouse-systems.svc.cluster.local:8090/mcp` to switch it on. Only its 7 read tools are ever called. | `internal/config/config_loaders.go` | `upstreams.dockScheduling.endpoint` |
-| `YARD_MANAGEMENT_MCP_ENDPOINT` | empty | no | No yard-management client is built and the reasoner gets no session for it (fail-open, ADR 0023; wired, no consuming use case yet, ADR 0032). Set to `http://yard-management-mcp.warehouse-systems.svc.cluster.local:8090/mcp` to switch it on. Only its 10 read tools are ever called. | `internal/config/config_loaders.go` | `upstreams.yardManagement.endpoint` |
+| `DOCK_SCHEDULING_MCP_ENDPOINT` | empty | no | No dock-scheduling client is built and the reasoner gets no session for it (fail-open, ADR 0023, ADR 0032); the yard-dock brief omits its at-risk section and `propose_reschedule_appointment` is not registered (ADR 0035). Set to `http://dock-scheduling-mcp.warehouse-systems.svc.cluster.local:8090/mcp` to switch it on. Only its 7 read tools are ever called. | `internal/config/config_loaders.go` | `upstreams.dockScheduling.endpoint` |
+| `YARD_MANAGEMENT_MCP_ENDPOINT` | empty | no | No yard-management client is built and the reasoner gets no session for it (fail-open, ADR 0023, ADR 0032); the yard-dock brief omits its dwell and blocked-move sections (ADR 0035). Set to `http://yard-management-mcp.warehouse-systems.svc.cluster.local:8090/mcp` to switch it on. Only its 10 read tools are ever called. | `internal/config/config_loaders.go` | `upstreams.yardManagement.endpoint` |
 | `INBOUND_STALE_RECEIPT_AGE` | none | no | Go duration, e.g. `6h`. An Open receipt older than this is listed in `staleReceipts`. Unset, unparseable or non-positive means the section is omitted with the reason `INBOUND_STALE_RECEIPT_AGE is not configured`. There is deliberately no default. | `internal/config/config.go` | `config.inboundStaleReceiptAge` |
 | `SLOT_PLAN_STALE_AGE` | `24h` | no | Go duration, e.g. `12h`. An Approved slot plan whose moves are not fully executed this long after approval is listed in the daily brief's `slotPlanWatch.stale`. Unset, unparseable or non-positive means `24h`. Used only when `SLOTTING_OPTIMIZATION_MCP_ENDPOINT` is set. | `internal/config/config.go` | `config.slotPlanStaleAge` |
 
@@ -212,6 +212,24 @@ the ConfigMap and the Deployment env (always rendered; empty = off).
 | Variable | Default | Required | Effect | Source | Helm value |
 |---|---|---|---|---|---|
 | `WORKFORCE_MANAGEMENT_A2A_URL` | empty (act off) | no | Base URL of the workforce-management A2A agent, e.g. `http://workforce-management-a2a.warehouse-systems.svc.cluster.local:8093/`. Its Agent Card is discovered under it on first use. Setting it builds the second write adapter in this agent. **A value that is not an absolute `http(s)` URL with a host aborts startup, and so does setting it while `WORKFORCE_MANAGEMENT_MCP_ENDPOINT` is unset** (a proposal needs its staffing reads). | `internal/config/config.go`, `cmd/agent/act.go` | `upstreams.workforceManagement.a2aEndpoint` |
+
+### Yard and dock act slice (ADR 0035)
+
+The third human-confirmed write: `book_or_reschedule_appointment`
+(`operation=reschedule`) at dock-scheduling. Opt-in: with
+`DOCK_SCHEDULING_A2A_URL` unset the act is off and both
+`POST /yard-dock/reschedule/*` routes answer `503`; this is the **shadow
+stage**: the brief (`GET /yard-dock-brief`, `get_yard_dock_brief`) and the
+token-less `propose_reschedule_appointment` MCP tool need only the MCP
+endpoints above, so the agent says what it WOULD ask dock-scheduling to do
+without being able to do it. The token settings `APPROVAL_TTL` and
+`APPROVAL_SIGNING_KEY` apply to this slice too (its token is a kind of its own:
+a release or reallocation token never verifies here). Rendered into both the
+ConfigMap and the Deployment env (always rendered; empty = off).
+
+| Variable | Default | Required | Effect | Source | Helm value |
+|---|---|---|---|---|---|
+| `DOCK_SCHEDULING_A2A_URL` | empty (act off) | no | Base URL of the dock-scheduling A2A agent, e.g. `http://dock-scheduling-a2a.warehouse-systems.svc.cluster.local:8093/`. Its Agent Card is discovered under it on first use. Setting it builds the third write adapter in this agent. **Setting it without `DOCK_SCHEDULING_MCP_ENDPOINT` aborts startup** (the proposals need the dock reads), and so does a malformed value. | `internal/config/config_loaders.go`, `cmd/agent/yard_dock.go` | `upstreams.dockScheduling.a2aEndpoint` |
 
 ### Advisory exception context (ADR 0028)
 
