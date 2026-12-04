@@ -1,0 +1,4222 @@
+[
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Correlate fulfillment-execution's expired/expiring task leases with inventory-storage's usable-stock shortfall for one SKU into a ranked StrandedReservationException recommendation (revoke_reservation or hold). A revoke is only ever recommended alongside its mandatory blast radius (which bin, how much stock would return to usable) — never on partial evidence. This tool only recommends; it never calls inventory-storage's revoke_reservation write tool itself.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "binId": {
+          "description": "the bin holding the reservation's stock, used to build the mandatory blast radius before any revoke is recommended; omit if not yet known",
+          "type": "string"
+        },
+        "minUsableThreshold": {
+          "description": "the usable-quantity ceiling at or below which a shortfall is considered correlated with the expired leases",
+          "type": "integer"
+        },
+        "reservationId": {
+          "description": "the candidate reservation this tool would recommend revoking if the correlation confirms a stranded reservation; omit if no candidate is yet known",
+          "type": "string"
+        },
+        "sku": {
+          "description": "the stock-keeping unit under suspicion of being stranded",
+          "type": "string"
+        },
+        "taskType": {
+          "description": "the process/task type whose expired leases are the suspected correlation signal: PICK, PACK, or SLAM",
+          "type": "string"
+        },
+        "withinSeconds": {
+          "description": "bounds fulfillment-execution's diagnose_stuck_tasks window; 0 (default) means already-expired only",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "taskType",
+        "sku",
+        "minUsableThreshold"
+      ],
+      "type": "object"
+    },
+    "name": "detect_stranded_reservation",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "blastRadius": {
+          "additionalProperties": false,
+          "properties": {
+            "binId": {
+              "type": "string"
+            },
+            "binLines": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "reserved": {
+                    "type": "integer"
+                  },
+                  "sku": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "stockUnitId": {
+                    "type": "string"
+                  },
+                  "usable": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "stockUnitId",
+                  "sku",
+                  "reserved",
+                  "usable",
+                  "state"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "quantityFreed": {
+              "type": "integer"
+            },
+            "reservationId": {
+              "type": "string"
+            },
+            "sku": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sku",
+            "binId",
+            "reservationId",
+            "quantityFreed",
+            "binLines"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "detected": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "summary"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "reservationId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "detected",
+        "action",
+        "rationale",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Explain network-inventory-planning's advisory simulation: which sites are short of capacity over the plan window, which have headroom and may originate a transfer, and what an operator can check next. It never proposes a quantity or a route. Fails when network-inventory-planning's read models are not fresh, rather than answering with an empty reading.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "name": "explain_network_imbalance",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "advisory": {
+          "type": "boolean"
+        },
+        "asOf": {
+          "type": "string"
+        },
+        "imbalanced": {
+          "type": "boolean"
+        },
+        "nextCheck": {
+          "type": "string"
+        },
+        "sites": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "balance": {
+                "type": "string"
+              },
+              "capacityHeadroom": {
+                "type": "integer"
+              },
+              "capacityOverWindow": {
+                "type": "number"
+              },
+              "destinationEnabled": {
+                "type": "boolean"
+              },
+              "explanation": {
+                "type": "string"
+              },
+              "originEnabled": {
+                "type": "boolean"
+              },
+              "site": {
+                "type": "string"
+              },
+              "totalDemand": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "site",
+              "balance",
+              "originEnabled",
+              "destinationEnabled",
+              "totalDemand",
+              "capacityOverWindow",
+              "capacityHeadroom",
+              "explanation"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "advisory",
+        "asOf",
+        "imbalanced",
+        "sites",
+        "summary"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Estimate the real travel distance facility-layout computes between two caller-supplied location codes and classify whether that distance is a materially significant contributor to a slow path, or negligible. The caller must already know both location codes — this tool never infers or guesses them.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "fromLocationCode": {
+          "description": "the seven-segment facility-layout location code to measure travel from, e.g. WH1-STOR-AMB-A07-01-01-A",
+          "type": "string"
+        },
+        "pathId": {
+          "description": "the process path id being investigated, for context/logging only",
+          "type": "string"
+        },
+        "toLocationCode": {
+          "description": "the seven-segment facility-layout location code to measure travel to, e.g. WH1-STOR-AMB-A09-03-01-A",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pathId",
+        "fromLocationCode",
+        "toLocationCode"
+      ],
+      "type": "object"
+    },
+    "name": "explain_travel_factor",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "metresM": {
+          "type": "number"
+        },
+        "rationale": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "metresM",
+        "estimated"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List product-master products whose master data is missing or contradictory: unclassified (no handling classification, so hazmat/fragile/temperature handling is unknown downstream) and dimension-discrepancy (product-master's own flag that declared and measured unit dimensions disagree beyond its tolerance; both dimension sets are returned). Optional kind filter (unclassified or dimension-discrepancy); a scan covers at most 5,000 products per call and returns complete=false plus nextCursor to resume. Read-only: it only reports, it never classifies, declares or measures anything.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "description": "the nextCursor of a previous incomplete scan, to resume it; omit to scan from the first product",
+          "type": "string"
+        },
+        "kind": {
+          "description": "optional gap kind filter: unclassified or dimension-discrepancy; omit to report both",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "find_master_data_gaps",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "complete": {
+          "type": "boolean"
+        },
+        "dimensionDiscrepancyCount": {
+          "type": "integer"
+        },
+        "gaps": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "declared": {
+                "additionalProperties": false,
+                "properties": {
+                  "heightMm": {
+                    "type": "integer"
+                  },
+                  "lengthMm": {
+                    "type": "integer"
+                  },
+                  "volumeMm3": {
+                    "type": "integer"
+                  },
+                  "weightG": {
+                    "type": "integer"
+                  },
+                  "widthMm": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "lengthMm",
+                  "widthMm",
+                  "heightMm",
+                  "weightG",
+                  "volumeMm3"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "description": {
+                "type": "string"
+              },
+              "deviceId": {
+                "type": "string"
+              },
+              "kinds": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "measured": {
+                "additionalProperties": false,
+                "properties": {
+                  "heightMm": {
+                    "type": "integer"
+                  },
+                  "lengthMm": {
+                    "type": "integer"
+                  },
+                  "volumeMm3": {
+                    "type": "integer"
+                  },
+                  "weightG": {
+                    "type": "integer"
+                  },
+                  "widthMm": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "lengthMm",
+                  "widthMm",
+                  "heightMm",
+                  "weightG",
+                  "volumeMm3"
+                ],
+                "type": [
+                  "null",
+                  "object"
+                ]
+              },
+              "measuredAt": {
+                "type": "string"
+              },
+              "rationale": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "sku": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "sku",
+              "description",
+              "version",
+              "kinds",
+              "rationale"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "nextCursor": {
+          "type": "string"
+        },
+        "scanned": {
+          "type": "integer"
+        },
+        "unclassifiedCount": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scanned",
+        "complete",
+        "unclassifiedCount",
+        "dimensionDiscrepancyCount",
+        "gaps"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Return the full synthesized daily operational brief: every monitored site's paths with their backlog, staffing, queue, and stuck-task facts, plus the correlated open exceptions across all paths, ranked critical-first.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "name": "get_daily_brief",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "openExceptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "evidence": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pathId": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "siteCode": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "siteCode",
+              "pathId",
+              "severity",
+              "summary",
+              "evidence"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "promiseHealth": {
+          "additionalProperties": false,
+          "properties": {
+            "from": {
+              "type": "string"
+            },
+            "ordersAllocatedTotal": {
+              "type": "integer"
+            },
+            "ordersRepromised": {
+              "type": "integer"
+            },
+            "ordersSplitShipment": {
+              "type": "integer"
+            },
+            "promiseBasisCapability": {
+              "type": "integer"
+            },
+            "promiseBasisLeadTime": {
+              "type": "integer"
+            },
+            "promiseBasisNetwork": {
+              "type": "integer"
+            },
+            "promiseToCutoffGapSeconds": {
+              "type": "number"
+            },
+            "repromiseRate": {
+              "type": "number"
+            },
+            "splitShipmentRate": {
+              "type": "number"
+            },
+            "to": {
+              "type": "string"
+            },
+            "unavailable": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "promiseBasisCapability",
+            "promiseBasisLeadTime",
+            "promiseBasisNetwork",
+            "ordersAllocatedTotal",
+            "ordersSplitShipment",
+            "splitShipmentRate",
+            "ordersRepromised",
+            "repromiseRate",
+            "promiseToCutoffGapSeconds"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "sites": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "paths": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "backlog": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "backlogDepth": {
+                          "type": "integer"
+                        },
+                        "overAlarmThreshold": {
+                          "type": "boolean"
+                        },
+                        "wip": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "backlogDepth",
+                        "wip",
+                        "overAlarmThreshold"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "capacityOutlook": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "bindingConstraint": {
+                          "type": "string"
+                        },
+                        "bottleneckStep": {
+                          "type": "string"
+                        },
+                        "normalizedRate": {
+                          "type": [
+                            "null",
+                            "number"
+                          ]
+                        },
+                        "omittedReason": {
+                          "type": "string"
+                        },
+                        "planningPathId": {
+                          "type": "string"
+                        },
+                        "steps": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "bindingConstraint": {
+                                "type": "string"
+                              },
+                              "normalizedRate": {
+                                "type": "number"
+                              },
+                              "step": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "normalizedRate"
+                            ],
+                            "type": "object"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "warnings": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "windowEnd": {
+                          "type": "string"
+                        },
+                        "windowStart": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "windowStart",
+                        "windowEnd"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "exceptions": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "evidence": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": [
+                              "null",
+                              "array"
+                            ]
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "pathId": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string"
+                          },
+                          "siteCode": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "siteCode",
+                          "pathId",
+                          "severity",
+                          "summary",
+                          "evidence"
+                        ],
+                        "type": "object"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    },
+                    "pathId": {
+                      "type": "string"
+                    },
+                    "processPath": {
+                      "type": "string"
+                    },
+                    "queue": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "depth": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "depth"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "staffing": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "activeHeads": {
+                          "type": "integer"
+                        },
+                        "plannedHeads": {
+                          "type": "integer"
+                        },
+                        "understaffed": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "plannedHeads",
+                        "activeHeads",
+                        "understaffed"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "stuck": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
+                    },
+                    "unavailable": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": [
+                        "null",
+                        "array"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "pathId",
+                    "processPath"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "siteCode": {
+                "type": "string"
+              },
+              "siteName": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "siteCode",
+              "siteName",
+              "paths"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "slotPlanWatch": {
+          "additionalProperties": false,
+          "properties": {
+            "checked": {
+              "type": "integer"
+            },
+            "noApproved": {
+              "type": "boolean"
+            },
+            "stale": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "ageSeconds": {
+                    "type": "integer"
+                  },
+                  "approvedAt": {
+                    "type": "string"
+                  },
+                  "movesExecuted": {
+                    "type": "integer"
+                  },
+                  "movesTotal": {
+                    "type": "integer"
+                  },
+                  "planId": {
+                    "type": "string"
+                  },
+                  "siteId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "planId",
+                  "siteId",
+                  "approvedAt",
+                  "ageSeconds",
+                  "movesExecuted",
+                  "movesTotal"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "staleAfterNs": {
+              "type": "integer"
+            },
+            "unavailable": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            }
+          },
+          "required": [
+            "staleAfterNs",
+            "stale",
+            "checked"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        },
+        "wesEdgeWatch": {
+          "additionalProperties": false,
+          "properties": {
+            "interleaving": {
+              "additionalProperties": false,
+              "properties": {
+                "counts": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "type": "integer"
+                      },
+                      "state": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "unavailable": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                }
+              },
+              "required": [
+                "counts"
+              ],
+              "type": [
+                "null",
+                "object"
+              ]
+            },
+            "replenishment": {
+              "additionalProperties": false,
+              "properties": {
+                "oldest": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ageSeconds": {
+                      "type": "integer"
+                    },
+                    "priority": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "requestedAt": {
+                      "type": "string"
+                    },
+                    "siteId": {
+                      "type": "string"
+                    },
+                    "sku": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "requestId",
+                    "siteId",
+                    "sku",
+                    "priority",
+                    "requestedAt",
+                    "ageSeconds"
+                  ],
+                  "type": [
+                    "null",
+                    "object"
+                  ]
+                },
+                "open": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "count": {
+                        "type": "integer"
+                      },
+                      "priority": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "priority",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "unavailable": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": [
+                    "null",
+                    "array"
+                  ]
+                }
+              },
+              "required": [
+                "total",
+                "open"
+              ],
+              "type": [
+                "null",
+                "object"
+              ]
+            }
+          },
+          "type": [
+            "null",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "sites",
+        "openExceptions"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Correlate wes-work-planning's rebalance recommendation, workforce-management's staffing gap, and fulfillment-execution's stuck-task diagnostic for one process path into a single ranked FlowBalanceException recommendation (assign_labor, release_next_work, or hold), with its full evidence trail.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "buildingId": {
+          "description": "the building this process path belongs to, for the workforce-management staffing lookup",
+          "type": "string"
+        },
+        "pathId": {
+          "description": "the wes-work-planning process path id to correlate",
+          "type": "string"
+        },
+        "shiftId": {
+          "description": "the shift to check staffing against",
+          "type": "string"
+        }
+      },
+      "required": [
+        "buildingId",
+        "shiftId",
+        "pathId"
+      ],
+      "type": "object"
+    },
+    "name": "get_flow_balance_exception",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "source",
+              "detail"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "missingSignals": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "pathId": {
+          "type": "string"
+        },
+        "proposedHeads": {
+          "type": "integer"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "recommendedAction": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "utilization": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "rationale"
+          ],
+          "type": [
+            "null",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "pathId",
+        "recommendedAction",
+        "rationale",
+        "partial",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Report the inbound dock side's near-term picture from inbound-receiving: ASNs awaiting arrival (state Registered; overdue when their own expected arrival has passed), dock appointments in the next 24 hours (Booked or CheckedIn), open receipts older than the operator-configured INBOUND_STALE_RECEIPT_AGE, and receipts closed with discrepancies today. Takes no arguments. Each section carries its own omitted reason (an upstream failure, or the stale age not being configured) and complete flag (false = the 5,000-record scan bound was reached, so the list is a lower bound); an omitted section is NOT 'nothing to report'. Read-only: it only reports, it never registers, books, receives or closes anything.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "name": "get_inbound_outlook",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "appointmentsUntil": {
+          "type": "string"
+        },
+        "awaitingAsns": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "asnNumber": {
+                    "type": "string"
+                  },
+                  "expectedArrival": {
+                    "type": "string"
+                  },
+                  "overdue": {
+                    "type": "boolean"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "supplierRef": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "asnNumber",
+                  "supplierRef",
+                  "state",
+                  "overdue"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "dayFrom": {
+          "type": "string"
+        },
+        "dayTo": {
+          "type": "string"
+        },
+        "discrepantReceipts": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "asnNumber": {
+                    "type": "string"
+                  },
+                  "closedAt": {
+                    "type": "string"
+                  },
+                  "discrepancies": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "damagedQty": {
+                          "type": "integer"
+                        },
+                        "expectedQty": {
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "lineNo": {
+                          "type": "integer"
+                        },
+                        "receivedQty": {
+                          "type": "integer"
+                        },
+                        "sku": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "lineNo",
+                        "sku",
+                        "kind",
+                        "expectedQty",
+                        "receivedQty",
+                        "damagedQty"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "doorCode": {
+                    "type": "string"
+                  },
+                  "openedAt": {
+                    "type": "string"
+                  },
+                  "receiptId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "receiptId",
+                  "asnNumber",
+                  "openedAt",
+                  "closedAt",
+                  "discrepancies"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "staleAfterSeconds": {
+          "type": "integer"
+        },
+        "staleReceipts": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "asnNumber": {
+                    "type": "string"
+                  },
+                  "doorCode": {
+                    "type": "string"
+                  },
+                  "openForSeconds": {
+                    "type": "integer"
+                  },
+                  "openedAt": {
+                    "type": "string"
+                  },
+                  "receiptId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "receiptId",
+                  "asnNumber",
+                  "openedAt",
+                  "openForSeconds"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "upcomingAppointments": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "appointmentId": {
+                    "type": "string"
+                  },
+                  "asnNumbers": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "carrier": {
+                    "type": "string"
+                  },
+                  "doorCode": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "windowEnd": {
+                    "type": "string"
+                  },
+                  "windowStart": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "appointmentId",
+                  "doorCode",
+                  "carrier",
+                  "windowStart",
+                  "windowEnd",
+                  "asnNumbers",
+                  "state"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "generatedAt",
+        "appointmentsUntil",
+        "dayFrom",
+        "dayTo",
+        "awaitingAsns",
+        "upcomingAppointments",
+        "staleReceipts",
+        "discrepantReceipts"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Assemble one fulfilment node's retail-network picture across the wired read-only clients: the node with its operational profile (node-topology get_node), the directed lanes into and out of it (list_lanes by destination/origin), its rolling 7-day/30-day scorecards (node-performance get_scorecard), what it sells and the freshest vendor inventory feed behind that (offer-availability list_listings filtered by node + get_inventory_feed), its vendor registration and vendor-relayed scorecards (vendor-connectivity get_vendor_node + get_node_scorecard, only when node-topology registered the node under a vendor), the linehaul departures whose cutoff is still ahead (linehaul-transportation list_departures by origin), and — only for a DELIVERY_STATION node — today's waves in the node's own timezone (last-mile-delivery list_waves). Each section carries its own omitted reason ('not-configured' when that upstream's endpoint is unset, 'not a delivery station' and similar when a section genuinely does not apply) and complete flag; an omitted section is NOT 'nothing to report'. Read-only: it only reports, it never grades, lists, releases, books or dispatches anything.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "nodeId": {
+          "description": "the network node id to assemble the retail-network picture for",
+          "type": "string"
+        }
+      },
+      "required": [
+        "nodeId"
+      ],
+      "type": "object"
+    },
+    "name": "get_network_node_outlook",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "departures": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "arrivedAt": {
+                    "type": "string"
+                  },
+                  "arrivesAt": {
+                    "type": "string"
+                  },
+                  "bookedPackages": {
+                    "type": "integer"
+                  },
+                  "cancelReason": {
+                    "type": "string"
+                  },
+                  "cancelledAt": {
+                    "type": "string"
+                  },
+                  "capacityPackages": {
+                    "type": "integer"
+                  },
+                  "cutoffAt": {
+                    "type": "string"
+                  },
+                  "departedAt": {
+                    "type": "string"
+                  },
+                  "departsAt": {
+                    "type": "string"
+                  },
+                  "departureId": {
+                    "type": "string"
+                  },
+                  "destinationNodeId": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "laneId": {
+                    "type": "string"
+                  },
+                  "originNodeId": {
+                    "type": "string"
+                  },
+                  "remainingPackages": {
+                    "type": "integer"
+                  },
+                  "state": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "departureId",
+                  "laneId",
+                  "kind",
+                  "originNodeId",
+                  "destinationNodeId",
+                  "cutoffAt",
+                  "departsAt",
+                  "arrivesAt",
+                  "capacityPackages",
+                  "bookedPackages",
+                  "remainingPackages",
+                  "state"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "inboundLanes": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "closedAt": {
+                    "type": "string"
+                  },
+                  "destinationNodeId": {
+                    "type": "string"
+                  },
+                  "laneId": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  },
+                  "nominalTransitMinutes": {
+                    "type": "integer"
+                  },
+                  "originNodeId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "laneId",
+                  "originNodeId",
+                  "destinationNodeId",
+                  "mode",
+                  "nominalTransitMinutes",
+                  "status"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "inventoryFeed": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "appliedAt": {
+                    "type": "string"
+                  },
+                  "appliedCount": {
+                    "type": "integer"
+                  },
+                  "asOf": {
+                    "type": "string"
+                  },
+                  "failureCode": {
+                    "type": "string"
+                  },
+                  "feedId": {
+                    "type": "string"
+                  },
+                  "fullUpdate": {
+                    "type": "boolean"
+                  },
+                  "lineCount": {
+                    "type": "integer"
+                  },
+                  "nodeId": {
+                    "type": "string"
+                  },
+                  "receivedAt": {
+                    "type": "string"
+                  },
+                  "staleCount": {
+                    "type": "integer"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "zeroedCount": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "feedId",
+                  "nodeId",
+                  "fullUpdate",
+                  "asOf",
+                  "state",
+                  "lineCount",
+                  "appliedCount",
+                  "staleCount",
+                  "zeroedCount",
+                  "receivedAt"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "listings": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "asOf": {
+                    "type": "string"
+                  },
+                  "availableQty": {
+                    "type": "integer"
+                  },
+                  "basis": {
+                    "type": "string"
+                  },
+                  "catalogItemId": {
+                    "type": "string"
+                  },
+                  "feedId": {
+                    "type": "string"
+                  },
+                  "listingId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "suppressionReason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "listingId",
+                  "catalogItemId",
+                  "state",
+                  "availableQty",
+                  "basis"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "node": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "activatedAt": {
+                    "type": "string"
+                  },
+                  "capabilities": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "air": {
+                        "type": "boolean"
+                      },
+                      "inbound": {
+                        "type": "boolean"
+                      },
+                      "lastMile": {
+                        "type": "boolean"
+                      },
+                      "outbound": {
+                        "type": "boolean"
+                      },
+                      "returns": {
+                        "type": "boolean"
+                      },
+                      "sort": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "outbound",
+                      "inbound",
+                      "returns",
+                      "sort",
+                      "lastMile",
+                      "air"
+                    ],
+                    "type": "object"
+                  },
+                  "location": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "countryCode": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": [
+                          "null",
+                          "number"
+                        ]
+                      },
+                      "lon": {
+                        "type": [
+                          "null",
+                          "number"
+                        ]
+                      },
+                      "postalCode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "postalCode",
+                      "countryCode"
+                    ],
+                    "type": "object"
+                  },
+                  "nodeId": {
+                    "type": "string"
+                  },
+                  "nodeType": {
+                    "type": "string"
+                  },
+                  "operationalProfile": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "cutoffs": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "days": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": [
+                                "null",
+                                "array"
+                              ]
+                            },
+                            "localTime": {
+                              "type": "string"
+                            },
+                            "maxOrders": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "localTime"
+                          ],
+                          "type": "object"
+                        },
+                        "type": [
+                          "null",
+                          "array"
+                        ]
+                      },
+                      "handlingTimeMinutes": {
+                        "type": "integer"
+                      },
+                      "operatingHoursByDay": {
+                        "additionalProperties": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "end": {
+                              "type": "string"
+                            },
+                            "start": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "object"
+                      },
+                      "profileRevision": {
+                        "type": "integer"
+                      },
+                      "sortDwellMinutes": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ]
+                      },
+                      "throughputCap": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "timeUnit": {
+                            "type": "string"
+                          },
+                          "unit": {
+                            "type": "string"
+                          },
+                          "value": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "timeUnit",
+                          "unit"
+                        ],
+                        "type": "object"
+                      },
+                      "timezone": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "profileRevision",
+                      "timezone",
+                      "handlingTimeMinutes",
+                      "cutoffs",
+                      "throughputCap"
+                    ],
+                    "type": [
+                      "null",
+                      "object"
+                    ]
+                  },
+                  "operator": {
+                    "type": "string"
+                  },
+                  "regionId": {
+                    "type": "string"
+                  },
+                  "retiredAt": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "subtype": {
+                    "type": "string"
+                  },
+                  "suspendReason": {
+                    "type": "string"
+                  },
+                  "suspendedAt": {
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "vendorRef": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "vendorId": {
+                        "type": "string"
+                      },
+                      "vendorNodeCode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "vendorId",
+                      "vendorNodeCode"
+                    ],
+                    "type": [
+                      "null",
+                      "object"
+                    ]
+                  }
+                },
+                "required": [
+                  "nodeId",
+                  "nodeType",
+                  "status",
+                  "regionId",
+                  "operator",
+                  "timezone",
+                  "capabilities",
+                  "location"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "outboundLanes": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "closedAt": {
+                    "type": "string"
+                  },
+                  "destinationNodeId": {
+                    "type": "string"
+                  },
+                  "laneId": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  },
+                  "nominalTransitMinutes": {
+                    "type": "integer"
+                  },
+                  "originNodeId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "laneId",
+                  "originNodeId",
+                  "destinationNodeId",
+                  "mode",
+                  "nominalTransitMinutes",
+                  "status"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "scorecards": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "computedAt": {
+                    "type": "string"
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "metrics": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "expiryRate": {
+                        "type": "number"
+                      },
+                      "feedFreshnessP95Minutes": {
+                        "type": "integer"
+                      },
+                      "lateAckRate": {
+                        "type": "number"
+                      },
+                      "observations": {
+                        "type": "integer"
+                      },
+                      "onTimeHandoverRate": {
+                        "type": "number"
+                      },
+                      "promiseKeptRate": {
+                        "type": "number"
+                      },
+                      "rejectRate": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "onTimeHandoverRate",
+                      "lateAckRate",
+                      "rejectRate",
+                      "expiryRate",
+                      "promiseKeptRate",
+                      "feedFreshnessP95Minutes",
+                      "observations"
+                    ],
+                    "type": "object"
+                  },
+                  "scorecardId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "window": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scorecardId",
+                  "window",
+                  "state",
+                  "grade",
+                  "metrics",
+                  "computedAt"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "vendor": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "handlingTimeMinutes": {
+                    "type": "integer"
+                  },
+                  "nodeId": {
+                    "type": "string"
+                  },
+                  "nodeType": {
+                    "type": "string"
+                  },
+                  "profileRevision": {
+                    "type": "integer"
+                  },
+                  "regionId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "subtype": {
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "vendorId": {
+                    "type": "string"
+                  },
+                  "vendorNodeCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "nodeId",
+                  "vendorId",
+                  "vendorNodeCode",
+                  "nodeType",
+                  "status"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "vendorScores": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "computedAt": {
+                    "type": "string"
+                  },
+                  "expiryRate": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "feedFreshnessP95Minutes": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "grade": {
+                    "type": "string"
+                  },
+                  "lateAckRate": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "observations": {
+                    "type": "integer"
+                  },
+                  "onTimeHandoverRate": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "promiseKeptRate": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "rejectRate": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "window": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "window",
+                  "grade",
+                  "observations",
+                  "computedAt"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "waves": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "assignedStops": {
+                    "type": "integer"
+                  },
+                  "cancelReason": {
+                    "type": "string"
+                  },
+                  "inductCutoffAt": {
+                    "type": "string"
+                  },
+                  "remainingStops": {
+                    "type": "integer"
+                  },
+                  "serviceDate": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "stopCapacity": {
+                    "type": "integer"
+                  },
+                  "waveId": {
+                    "type": "string"
+                  },
+                  "windowEnd": {
+                    "type": "string"
+                  },
+                  "windowStart": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "waveId",
+                  "serviceDate",
+                  "inductCutoffAt",
+                  "windowStart",
+                  "windowEnd",
+                  "stopCapacity",
+                  "assignedStops",
+                  "remainingStops",
+                  "state"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "nodeId",
+        "generatedAt",
+        "node",
+        "inboundLanes",
+        "outboundLanes",
+        "scorecards",
+        "listings",
+        "inventoryFeed",
+        "vendor",
+        "vendorScores",
+        "departures",
+        "waves"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Assemble one customer order's retail-network picture across the wired read-only clients: the placed order with its lines and shipment groups (customer-ordering get_order), how each group is travelling with its packages and promise verdict (get_order_tracking), the ship-to address (get_ship_to), the delivery promises against its groups including a per-group promise the order list did not cover (delivery-promise list_promises_by_order + get_promise), the fulfillment assignments sourcing it (order-sourcing list_assignments filtered by order), and one summarized package journey per tracking number (shipping-and-tracking get_journey, at most 20 reads). Each section carries its own omitted reason ('not-configured' when that upstream's endpoint is unset, the error when its call failed) and complete flag; an omitted section is NOT 'nothing to report'. Read-only: it only reports, it never places, promises, sources, labels or hands over anything.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "orderId": {
+          "description": "the customer order id to assemble the retail-network picture for",
+          "type": "string"
+        }
+      },
+      "required": [
+        "orderId"
+      ],
+      "type": "object"
+    },
+    "name": "get_network_order_outlook",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "generatedAt": {
+          "type": "string"
+        },
+        "journeys": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "assignmentId": {
+                    "type": "string"
+                  },
+                  "deliveredAt": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "handedOverAt": {
+                    "type": "string"
+                  },
+                  "lastScanAt": {
+                    "type": "string"
+                  },
+                  "lastScanNodeId": {
+                    "type": "string"
+                  },
+                  "poNumber": {
+                    "type": "string"
+                  },
+                  "scanCount": {
+                    "type": "integer"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "tier": {
+                    "type": "string"
+                  },
+                  "trackingNumber": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "trackingNumber"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "order": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "cancelledAt": {
+                    "type": "string"
+                  },
+                  "destinationPostalPrefix": {
+                    "type": "string"
+                  },
+                  "groups": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "cancelReason": {
+                          "type": "string"
+                        },
+                        "deliverByEarliest": {
+                          "type": "string"
+                        },
+                        "deliverByLatest": {
+                          "type": "string"
+                        },
+                        "groupNo": {
+                          "type": "integer"
+                        },
+                        "lineNos": {
+                          "items": {
+                            "type": "integer"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "promiseId": {
+                          "type": "string"
+                        },
+                        "shipBy": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "tier": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "groupNo",
+                        "promiseId",
+                        "tier",
+                        "shipBy",
+                        "deliverByEarliest",
+                        "deliverByLatest",
+                        "lineNos",
+                        "status"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "lines": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "catalogItemId": {
+                          "type": "string"
+                        },
+                        "lineNo": {
+                          "type": "integer"
+                        },
+                        "quantity": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "lineNo",
+                        "catalogItemId",
+                        "quantity"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "placedAt": {
+                    "type": "string"
+                  },
+                  "shopperId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "status",
+                  "shopperId",
+                  "destinationPostalPrefix",
+                  "placedAt",
+                  "lines",
+                  "groups"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "orderId": {
+          "type": "string"
+        },
+        "promises": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "atRiskReason": {
+                    "type": "string"
+                  },
+                  "deliverByEarliest": {
+                    "type": "string"
+                  },
+                  "deliverByLatest": {
+                    "type": "string"
+                  },
+                  "groupNo": {
+                    "type": "integer"
+                  },
+                  "judgement": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "cause": {
+                        "type": "string"
+                      },
+                      "deliveredAt": {
+                        "type": "string"
+                      },
+                      "lateByMinutes": {
+                        "type": [
+                          "null",
+                          "integer"
+                        ]
+                      },
+                      "outcome": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "outcome"
+                    ],
+                    "type": [
+                      "null",
+                      "object"
+                    ]
+                  },
+                  "promiseId": {
+                    "type": "string"
+                  },
+                  "shipBy": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "tier": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "promiseId",
+                  "groupNo",
+                  "state",
+                  "tier",
+                  "shipBy",
+                  "deliverByEarliest",
+                  "deliverByLatest",
+                  "version"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "shipTo": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  },
+                  "countryCode": {
+                    "type": "string"
+                  },
+                  "line1": {
+                    "type": "string"
+                  },
+                  "line2": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  },
+                  "region": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "line1",
+                  "city",
+                  "region",
+                  "postalCode",
+                  "countryCode"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "sourcing": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "assignmentId": {
+                    "type": "string"
+                  },
+                  "cancelReason": {
+                    "type": "string"
+                  },
+                  "candidateNodeId": {
+                    "type": "string"
+                  },
+                  "eta": {
+                    "type": "string"
+                  },
+                  "groupNo": {
+                    "type": "integer"
+                  },
+                  "lockReason": {
+                    "type": "string"
+                  },
+                  "pickupCutoffAt": {
+                    "type": "string"
+                  },
+                  "pickupDepartureId": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "trackingNumbers": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  }
+                },
+                "required": [
+                  "assignmentId",
+                  "groupNo",
+                  "state",
+                  "trackingNumbers"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "tracking": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "groups": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "atRiskReason": {
+                          "type": "string"
+                        },
+                        "groupNo": {
+                          "type": "integer"
+                        },
+                        "lateByMinutes": {
+                          "type": [
+                            "null",
+                            "integer"
+                          ]
+                        },
+                        "lostAt": {
+                          "type": "string"
+                        },
+                        "outcomePackage": {
+                          "type": "string"
+                        },
+                        "packages": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "carrier": {
+                                "type": "string"
+                              },
+                              "deliveredAt": {
+                                "type": "string"
+                              },
+                              "exceptionReason": {
+                                "type": "string"
+                              },
+                              "lastScanAt": {
+                                "type": "string"
+                              },
+                              "lastScanNodeId": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "trackingNumber": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "trackingNumber"
+                            ],
+                            "type": "object"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "promiseId": {
+                          "type": "string"
+                        },
+                        "promiseVerdict": {
+                          "type": "string"
+                        },
+                        "returnedAt": {
+                          "type": "string"
+                        },
+                        "shippedAt": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "unsourceableReason": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "groupNo",
+                        "promiseId",
+                        "status",
+                        "packages"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "orderId",
+                  "status",
+                  "groups"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "orderId",
+        "generatedAt",
+        "order",
+        "tracking",
+        "shipTo",
+        "promises",
+        "sourcing",
+        "journeys"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read one inter-warehouse transfer from network-inventory-planning with its full audit trail (every state transition) and an advisory reading of where it is waiting. An unknown transfer id is an error.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "transferId": {
+          "description": "the inter-warehouse transfer id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "transferId"
+      ],
+      "type": "object"
+    },
+    "name": "get_transfer_status",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "audit": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cause": {
+                "type": "string"
+              },
+              "event": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "occurredAt": {
+                "type": "string"
+              },
+              "seq": {
+                "type": "integer"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "seq",
+              "to",
+              "event",
+              "cause",
+              "occurredAt"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "destinationSiteId": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "originSiteId": {
+          "type": "string"
+        },
+        "pickedQuantity": {
+          "type": "integer"
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "rejectionReason": {
+          "type": "string"
+        },
+        "reservationId": {
+          "type": "string"
+        },
+        "sku": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "triage": {
+          "additionalProperties": false,
+          "properties": {
+            "cause": {
+              "type": "string"
+            },
+            "nextCheck": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "cause",
+            "summary"
+          ],
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "sku",
+        "quantity",
+        "originSiteId",
+        "destinationSiteId",
+        "createdAt",
+        "updatedAt",
+        "audit",
+        "triage"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Brief one site's yard and dock from dock-scheduling and yard-management reads: appointments at risk (list_at_risk_appointments) with the door and the trailers involved, ranked soonest window first; dwell outliers (get_yard_dwell_report rows and trailers on the yard board past the site's own get_yard_policy dwell threshold for their kind), ranked by the minutes over the threshold; and holds that block an open move (list_moves REQUESTED and CLAIMED against the board's trailer holds), ranked by due time. Every item carries the source tool and ids. Each section carries its own omitted reason ('not-configured' when that upstream's endpoint is unset, or the failure) and complete flag; an omitted section is NOT 'nothing to report'. Read-only: it only reports, it never books, moves, holds or releases anything.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "siteId": {
+          "description": "the site code (the facility-layout siteCode, e.g. WH1) to brief",
+          "type": "string"
+        }
+      },
+      "required": [
+        "siteId"
+      ],
+      "type": "object"
+    },
+    "name": "get_yard_dock_brief",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "atRiskAppointments": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "appointmentId": {
+                    "type": "string"
+                  },
+                  "carrierScac": {
+                    "type": "string"
+                  },
+                  "cause": {
+                    "type": "string"
+                  },
+                  "direction": {
+                    "type": "string"
+                  },
+                  "doorCode": {
+                    "type": "string"
+                  },
+                  "etaAt": {
+                    "type": "string"
+                  },
+                  "minutesPastWindowStart": {
+                    "type": [
+                      "null",
+                      "integer"
+                    ]
+                  },
+                  "rank": {
+                    "type": "integer"
+                  },
+                  "sources": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ids": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "tool": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tool",
+                        "ids"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "trailers": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "hold": {
+                          "type": "string"
+                        },
+                        "locationCode": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "trailerId": {
+                          "type": "string"
+                        },
+                        "unitNumber": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "trailerId"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "version": {
+                    "type": "integer"
+                  },
+                  "windowEnd": {
+                    "type": "string"
+                  },
+                  "windowStart": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rank",
+                  "appointmentId",
+                  "doorCode",
+                  "version",
+                  "windowStart",
+                  "windowEnd",
+                  "trailers",
+                  "sources"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "notes",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "blockedMoves": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "destinationCode": {
+                    "type": "string"
+                  },
+                  "dueBy": {
+                    "type": "string"
+                  },
+                  "hold": {
+                    "type": "string"
+                  },
+                  "moveId": {
+                    "type": "string"
+                  },
+                  "moveState": {
+                    "type": "string"
+                  },
+                  "priorityBand": {
+                    "type": "integer"
+                  },
+                  "rank": {
+                    "type": "integer"
+                  },
+                  "reasonCode": {
+                    "type": "string"
+                  },
+                  "requestedAt": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ids": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "tool": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tool",
+                        "ids"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "trailerId": {
+                    "type": "string"
+                  },
+                  "unitNumber": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rank",
+                  "moveId",
+                  "moveState",
+                  "trailerId",
+                  "hold",
+                  "reasonCode",
+                  "priorityBand",
+                  "sources"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "notes",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "dwellOutliers": {
+          "additionalProperties": false,
+          "properties": {
+            "complete": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "dwellMinutes": {
+                    "type": "integer"
+                  },
+                  "excessMinutes": {
+                    "type": "integer"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "locationCode": {
+                    "type": "string"
+                  },
+                  "rank": {
+                    "type": "integer"
+                  },
+                  "scope": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ids": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": [
+                            "null",
+                            "array"
+                          ]
+                        },
+                        "tool": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "tool",
+                        "ids"
+                      ],
+                      "type": "object"
+                    },
+                    "type": [
+                      "null",
+                      "array"
+                    ]
+                  },
+                  "thresholdMinutes": {
+                    "type": "integer"
+                  },
+                  "trailerId": {
+                    "type": "string"
+                  },
+                  "unitNumber": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "rank",
+                  "scope",
+                  "kind",
+                  "dwellMinutes",
+                  "thresholdMinutes",
+                  "excessMinutes",
+                  "sources"
+                ],
+                "type": "object"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "notes": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "omitted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "complete",
+            "notes",
+            "count",
+            "items"
+          ],
+          "type": "object"
+        },
+        "generatedAt": {
+          "type": "string"
+        },
+        "siteId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "siteId",
+        "generatedAt",
+        "atRiskAppointments",
+        "dwellOutliers",
+        "blockedMoves"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L2"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Rank at most three moves that would cover an understaffed process path with associates a human offers, from workforce-management's get_staffing_gap readings (siteCode, shiftId, toPathId, candidates). Each move carries reason codes, the verbatim staffing readings it rests on and the next read-only check; candidates that cannot move are reported with the reason. It never invents an associate or a quantity, and moves nobody off a path that is not above its plannedHeads. Recommendation only (authority L2): it issues no confirmation token and has no write path; placing an associate is a separate, human-approved REST step this server does not offer.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "candidates": {
+          "description": "1 to 20 associates a human offers for the move; workforce-management exposes no associate list, so this tool never invents one",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "associateId": {
+                "description": "an associate the human offers for a move",
+                "type": "string"
+              },
+              "fromPathId": {
+                "description": "the process path the associate currently works on, when known; omit if unknown",
+                "type": "string"
+              }
+            },
+            "required": [
+              "associateId"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "shiftId": {
+          "description": "the shift whose committed plan to read staffing from",
+          "type": "string"
+        },
+        "siteCode": {
+          "description": "the canonical site code (the facility-layout Site code, e.g. WH1) whose shift plan to read",
+          "type": "string"
+        },
+        "toPathId": {
+          "description": "the understaffed process path the moves would cover (e.g. pack, pick, stow)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "siteCode",
+        "shiftId",
+        "toPathId",
+        "candidates"
+      ],
+      "type": "object"
+    },
+    "name": "labor_reallocation_outlook",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "advisory": {
+          "type": "string"
+        },
+        "moves": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "associateId": {
+                "type": "string"
+              },
+              "evidence": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "summary": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "summary"
+                  ],
+                  "type": "object"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "fromPathId": {
+                "type": "string"
+              },
+              "nextCheck": {
+                "type": "string"
+              },
+              "rank": {
+                "type": "integer"
+              },
+              "reasonCodes": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "toPathId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "rank",
+              "associateId",
+              "toPathId",
+              "reasonCodes",
+              "evidence",
+              "nextCheck"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "shiftId": {
+          "type": "string"
+        },
+        "siteCode": {
+          "type": "string"
+        },
+        "skipped": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "associateId": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "associateId",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "target": {
+          "additionalProperties": false,
+          "properties": {
+            "activeHeads": {
+              "type": "integer"
+            },
+            "pathId": {
+              "type": "string"
+            },
+            "plannedHeads": {
+              "type": "integer"
+            },
+            "understaffed": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "pathId",
+            "plannedHeads",
+            "activeHeads",
+            "understaffed"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "siteCode",
+        "shiftId",
+        "target",
+        "moves",
+        "skipped",
+        "advisory"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List the daily brief's correlated open exceptions, optionally filtered to a minimum severity (info, warning, or critical). Each exception carries its full evidence trail.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "severity": {
+          "description": "optional minimum severity filter: info, warning, or critical; omit to return every open exception",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_open_exceptions",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "exceptions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "evidence": {
+                "items": {
+                  "type": "string"
+                },
+                "type": [
+                  "null",
+                  "array"
+                ]
+              },
+              "kind": {
+                "type": "string"
+              },
+              "pathId": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "siteCode": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "siteCode",
+              "pathId",
+              "severity",
+              "summary",
+              "evidence"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "count",
+        "exceptions"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L2"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Choose ONE at-risk dock appointment and the next valid slot on its own door, from dock-scheduling's reads only (list_at_risk_appointments, get_dock_calendar, get_door_availability): the earliest slot of the appointment's own length that starts no earlier than now, its original start and the carrier's reported ETA, sits on the site's slot grid and lies wholly in free time. Optionally restrict to one appointmentId. Answers the appointment, the proposed window, reason codes, the verbatim readings it rests on, the next read-only check and the at-risk appointments it passed over with the reason. Recommendation only (authority L2): it issues no confirmation token and has no write path; moving the appointment is a separate, human-approved REST step this server does not offer.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "appointmentId": {
+          "description": "optional: consider only this at-risk appointment (appt-\u003cuuid\u003e); omit to take the top-ranked one that has a valid slot",
+          "type": "string"
+        },
+        "siteId": {
+          "description": "the site code (the facility-layout siteCode, e.g. WH1) whose at-risk appointments to consider",
+          "type": "string"
+        }
+      },
+      "required": [
+        "siteId"
+      ],
+      "type": "object"
+    },
+    "name": "propose_reschedule_appointment",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "advisory": {
+          "type": "string"
+        },
+        "appointment": {
+          "additionalProperties": false,
+          "properties": {
+            "appointmentId": {
+              "type": "string"
+            },
+            "atRiskCause": {
+              "type": "string"
+            },
+            "doorCode": {
+              "type": "string"
+            },
+            "version": {
+              "type": "integer"
+            },
+            "windowEnd": {
+              "type": "string"
+            },
+            "windowStart": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "appointmentId",
+            "doorCode",
+            "version",
+            "windowStart",
+            "windowEnd"
+          ],
+          "type": "object"
+        },
+        "evidence": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tool",
+              "summary"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "nextCheck": {
+          "type": "string"
+        },
+        "proposedSlot": {
+          "additionalProperties": false,
+          "properties": {
+            "doorCode": {
+              "type": "string"
+            },
+            "windowEnd": {
+              "type": "string"
+            },
+            "windowStart": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "doorCode",
+            "windowStart",
+            "windowEnd"
+          ],
+          "type": "object"
+        },
+        "reasonCodes": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "siteId": {
+          "type": "string"
+        },
+        "skipped": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "appointmentId": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "appointmentId",
+              "reason"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "trailers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "hold": {
+                "type": "string"
+              },
+              "locationCode": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "trailerId": {
+                "type": "string"
+              },
+              "unitNumber": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "trailerId"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "siteId",
+        "appointment",
+        "proposedSlot",
+        "trailers",
+        "reasonCodes",
+        "evidence",
+        "nextCheck",
+        "skipped",
+        "advisory"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "_meta": {
+      "com.warehouse/authority": "L1"
+    },
+    "annotations": {
+      "idempotentHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List inter-warehouse transfers (from network-inventory-planning) whose state has not changed for longer than the caller-supplied number of minutes, stalest first, each classified by where the saga is waiting (inventory reply missing, floor work not progressing, destination receipt missing) with the next read-only check an operator can make, plus a per-cause tally. Advisory only: it never moves, approves or cancels a transfer.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "description": "optional page size, 1-200; omit for the network-inventory-planning default",
+          "type": "integer"
+        },
+        "olderThanMinutes": {
+          "description": "required: a transfer is stuck when its state has not changed for longer than this many minutes; the agent never picks a threshold itself",
+          "type": "integer"
+        },
+        "state": {
+          "description": "optional: only transfers in this non-terminal state, e.g. ALLOCATING, ALLOCATED, PICKED, IN_TRANSIT, ARRIVED",
+          "type": "string"
+        }
+      },
+      "required": [
+        "olderThanMinutes"
+      ],
+      "type": "object"
+    },
+    "name": "triage_stuck_transfers",
+    "outputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "causeCount": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cause": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cause",
+              "count"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "total": {
+          "type": "integer"
+        },
+        "transfers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "destinationSiteId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "originSiteId": {
+                "type": "string"
+              },
+              "pickedQuantity": {
+                "type": "integer"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "rejectionReason": {
+                "type": "string"
+              },
+              "reservationId": {
+                "type": "string"
+              },
+              "sku": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "triage": {
+                "additionalProperties": false,
+                "properties": {
+                  "cause": {
+                    "type": "string"
+                  },
+                  "nextCheck": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "cause",
+                  "summary"
+                ],
+                "type": "object"
+              },
+              "updatedAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "state",
+              "sku",
+              "quantity",
+              "originSiteId",
+              "destinationSiteId",
+              "createdAt",
+              "updatedAt",
+              "triage"
+            ],
+            "type": "object"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "total",
+        "transfers",
+        "causeCount"
+      ],
+      "type": "object"
+    }
+  }
+]
