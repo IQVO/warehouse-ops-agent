@@ -239,6 +239,13 @@ jobs:
           gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30 > /tmp/gremlins.log 2>&1 || true
           echo "### coverage-quality" >> "$GITHUB_STEP_SUMMARY"
           python3 scripts/coverage-quality.py /tmp/cov.out /tmp/gremlins.log | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Capability graph pin drift (warehouse-docs agent-capability-graph.json on main, ADR 0036)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PIN_DRIFT: "1"
+        run: |
+          echo "### capability-graph-pin" >> "$GITHUB_STEP_SUMMARY"
+          go test ./internal/adapters/outbound/mcpclient -run TestPinnedCapabilityGraph_IsCurrent -count=1 -v | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Open or refresh the harness:red issue on a scheduled failure
         if: failure() && github.event_name == 'schedule'
         env:
