@@ -15,7 +15,7 @@ configuration comes from environment variables. Most are read in
 in `internal/observability/telemetry.go`. Nothing is read from a file or a
 flag.
 
-Startup fails, and the process exits with status 1, in five cases:
+Startup fails, and the process exits with status 1, in six cases:
 
 1. `DAILY_BRIEF_PATH_TARGETS` is set but is not a JSON array of targets, or
    is an empty array or `null` ([ADR 0017](../adr/0017-empty-path-targets-is-a-config-error.md)).
@@ -23,6 +23,7 @@ Startup fails, and the process exits with status 1, in five cases:
 3. `LLM_MODE` is `shadow` or `on` and `ANTHROPIC_API_KEY` is empty.
 4. A `LLM_TOOL_ALLOWLIST` entry is not of the form `<upstream>/<tool>`.
 5. A `LLM_TOOL_ALLOWLIST` entry for `dock-scheduling` or `yard-management` names a tool outside that upstream's pinned read tools, in particular any write tool (ADR 0032).
+6. A `LLM_TOOL_ALLOWLIST` entry is refused by the pinned fleet capability graph: a tool the catalogue does not know, one that needs a human or envelope confirmation, or an unclassified tool that is not one of the listed exceptions ([ADR 0036](../adr/0036-reasoner-allow-list-held-to-the-capability-graph.md)).
 
 Every other bad value falls back to the default or turns the feature off.
 The startup log line `warehouse-ops-agent listening` reports which optional

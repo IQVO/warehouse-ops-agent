@@ -1,0 +1,3329 @@
+{
+  "version": 1,
+  "supervisor": "warehouse-ops-agent",
+  "maxHops": 2,
+  "unmatchedIntent": "reject",
+  "routes": [
+    {
+      "context": "network-fulfillment",
+      "surface": "a2a",
+      "name": "advertised_availability",
+      "action": "advertised",
+      "resource": "availability",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "apply_reschedule_plan",
+      "action": "apply",
+      "resource": "reschedule_plan",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "a2a",
+      "name": "appointment_options",
+      "action": "appointment",
+      "resource": "options",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "a2a",
+      "name": "asn_receiving_status",
+      "action": "asn",
+      "resource": "receiving_status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "a2a",
+      "name": "asrs_capacity",
+      "action": "asrs",
+      "resource": "capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "a2a",
+      "name": "assess_change_impact",
+      "action": "assess",
+      "resource": "change_impact",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "workforce-management",
+      "surface": "a2a",
+      "name": "assign_labor",
+      "action": "assign",
+      "resource": "labor",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "workforce-management",
+      "surface": "mcp",
+      "name": "assign_labor",
+      "action": "assign",
+      "resource": "labor",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "order-sourcing",
+      "surface": "a2a",
+      "name": "assignment_detail",
+      "action": "assignment",
+      "resource": "detail",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "labor-performance",
+      "surface": "a2a",
+      "name": "associate_scorecard",
+      "action": "associate",
+      "resource": "scorecard",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "a2a",
+      "name": "backlog_status",
+      "action": "backlog",
+      "resource": "status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "book_appointment",
+      "action": "book",
+      "resource": "appointment",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "a2a",
+      "name": "book_capacity",
+      "action": "book",
+      "resource": "capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "a2a",
+      "name": "book_or_reschedule_appointment",
+      "action": "book",
+      "resource": "or_reschedule_appointment",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "offer-availability",
+      "surface": "mcp",
+      "name": "browse_catalog",
+      "action": "browse",
+      "resource": "catalog",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "cancel_appointment",
+      "action": "cancel",
+      "resource": "appointment",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "cancel_move",
+      "action": "cancel",
+      "resource": "move",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "a2a",
+      "name": "check_availability",
+      "action": "check",
+      "resource": "availability",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "mcp",
+      "name": "check_availability",
+      "action": "check",
+      "resource": "availability",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "offer-availability",
+      "surface": "a2a",
+      "name": "check_availability",
+      "action": "check",
+      "resource": "availability",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "check_time_on_site",
+      "action": "check",
+      "resource": "time_on_site",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "checkout",
+      "surface": "a2a",
+      "name": "checkout_session_status",
+      "action": "checkout",
+      "resource": "session_status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "clear_fault",
+      "action": "clear",
+      "resource": "fault",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "complete_inspection",
+      "action": "complete",
+      "resource": "inspection",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "a2a",
+      "name": "complete_task",
+      "action": "complete",
+      "resource": "task",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "mcp",
+      "name": "complete_task",
+      "action": "complete",
+      "resource": "task",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "a2a",
+      "name": "container_position",
+      "action": "container",
+      "resource": "position",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "create_cart",
+      "action": "create",
+      "resource": "cart",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "outbound-shipping",
+      "surface": "a2a",
+      "name": "cutoff_risk",
+      "action": "cutoff",
+      "resource": "risk",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "a2a",
+      "name": "declare_pack_level",
+      "action": "declare",
+      "resource": "pack_level",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "declare_pack_level",
+      "action": "declare",
+      "resource": "pack_level",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "mcp",
+      "name": "diagnose_stuck_tasks",
+      "action": "diagnose",
+      "resource": "stuck_tasks",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "diff_snapshots",
+      "action": "diff",
+      "resource": "snapshots",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "returns-processing",
+      "surface": "a2a",
+      "name": "disposition_policy",
+      "action": "disposition",
+      "resource": "policy",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "a2a",
+      "name": "dock_schedule",
+      "action": "dock",
+      "resource": "schedule",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "a2a",
+      "name": "equipment_units",
+      "action": "equipment",
+      "resource": "units",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "mcp",
+      "name": "estimate_delivery",
+      "action": "estimate",
+      "resource": "delivery",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "mcp",
+      "name": "estimate_travel_distance",
+      "action": "estimate",
+      "resource": "travel_distance",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "a2a",
+      "name": "evaluate_capacity_plan",
+      "action": "evaluate",
+      "resource": "capacity_plan",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "payment-provider-simulator",
+      "surface": "mcp",
+      "name": "explain_payment",
+      "action": "explain",
+      "resource": "payment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "explain_robot",
+      "action": "explain",
+      "resource": "robot",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "offer-availability",
+      "surface": "a2a",
+      "name": "feed_outcome",
+      "action": "feed",
+      "resource": "outcome",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "order-sourcing",
+      "surface": "a2a",
+      "name": "find_assignments",
+      "action": "find",
+      "resource": "assignments",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "a2a",
+      "name": "find_capability",
+      "action": "find",
+      "resource": "capability",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "find_capability",
+      "action": "find",
+      "resource": "capability",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "mcp",
+      "name": "find_claimable_work",
+      "action": "find",
+      "resource": "claimable_work",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "find_consumers",
+      "action": "find",
+      "resource": "consumers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "exception-management",
+      "surface": "a2a",
+      "name": "find_exceptions",
+      "action": "find",
+      "resource": "exceptions",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "a2a",
+      "name": "find_nodes",
+      "action": "find",
+      "resource": "nodes",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "find_producers",
+      "action": "find",
+      "resource": "producers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "a2a",
+      "name": "find_products_with_delivery",
+      "action": "find",
+      "resource": "products_with_delivery",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "network-inventory-planning",
+      "surface": "a2a",
+      "name": "find_stuck_transfers",
+      "action": "find",
+      "resource": "stuck_transfers",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "a2a",
+      "name": "flow_status",
+      "action": "flow",
+      "resource": "status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "slotting-optimization",
+      "surface": "a2a",
+      "name": "forward_slot_map",
+      "action": "forward",
+      "resource": "slot_map",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "get_appointment",
+      "action": "get",
+      "resource": "appointment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "get_appointment",
+      "action": "get",
+      "resource": "appointment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "get_asn",
+      "action": "get",
+      "resource": "asn",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "get_asrs",
+      "action": "get",
+      "resource": "asrs",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "mcp",
+      "name": "get_asrs_capacity",
+      "action": "get",
+      "resource": "asrs_capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "mcp",
+      "name": "get_asrs_state",
+      "action": "get",
+      "resource": "asrs_state",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "order-sourcing",
+      "surface": "mcp",
+      "name": "get_assignment",
+      "action": "get",
+      "resource": "assignment",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "labor-performance",
+      "surface": "mcp",
+      "name": "get_associate_scorecard",
+      "action": "get",
+      "resource": "associate_scorecard",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "mcp",
+      "name": "get_backlog_telemetry",
+      "action": "get",
+      "resource": "backlog_telemetry",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "mcp",
+      "name": "get_bin_occupancy",
+      "action": "get",
+      "resource": "bin_occupancy",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "get_carrier",
+      "action": "get",
+      "resource": "carrier",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "shopping-cart",
+      "surface": "a2a",
+      "name": "get_cart",
+      "action": "get",
+      "resource": "cart",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "shopping-cart",
+      "surface": "mcp",
+      "name": "get_cart",
+      "action": "get",
+      "resource": "cart",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "get_cart",
+      "action": "get",
+      "resource": "cart",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "offer-availability",
+      "surface": "mcp",
+      "name": "get_catalog_item",
+      "action": "get",
+      "resource": "catalog_item",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "mcp",
+      "name": "get_catalogue_growth_report",
+      "action": "get",
+      "resource": "catalogue_growth_report",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "get_clock",
+      "action": "get",
+      "resource": "clock",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "mcp",
+      "name": "get_container",
+      "action": "get",
+      "resource": "container",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_container",
+      "action": "get",
+      "resource": "container",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "get_container_track",
+      "action": "get",
+      "resource": "container_track",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_context_map",
+      "action": "get",
+      "resource": "context_map",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "mcp",
+      "name": "get_cpt_schedule",
+      "action": "get",
+      "resource": "cpt_schedule",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "mcp",
+      "name": "get_current_policy",
+      "action": "get",
+      "resource": "current_policy",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "mcp",
+      "name": "get_delivery_offer",
+      "action": "get",
+      "resource": "delivery_offer",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "linehaul-transportation",
+      "surface": "a2a",
+      "name": "get_departure",
+      "action": "get",
+      "resource": "departure",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "linehaul-transportation",
+      "surface": "mcp",
+      "name": "get_departure",
+      "action": "get",
+      "resource": "departure",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "returns-processing",
+      "surface": "mcp",
+      "name": "get_disposition_policy",
+      "action": "get",
+      "resource": "disposition_policy",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "get_dock_briefing",
+      "action": "get",
+      "resource": "dock_briefing",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "get_dock_calendar",
+      "action": "get",
+      "resource": "dock_calendar",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "get_door_availability",
+      "action": "get",
+      "resource": "door_availability",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "exception-management",
+      "surface": "mcp",
+      "name": "get_exception",
+      "action": "get",
+      "resource": "exception",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "exception-management",
+      "surface": "mcp",
+      "name": "get_exception_policies",
+      "action": "get",
+      "resource": "exception_policies",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "a2a",
+      "name": "get_fleet",
+      "action": "get",
+      "resource": "fleet",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "mcp",
+      "name": "get_fleet",
+      "action": "get",
+      "resource": "fleet",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_flow",
+      "action": "get",
+      "resource": "flow",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "slotting-optimization",
+      "surface": "mcp",
+      "name": "get_forward_slots",
+      "action": "get",
+      "resource": "forward_slots",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_graph_summary",
+      "action": "get",
+      "resource": "graph_summary",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "task-interleaving",
+      "surface": "mcp",
+      "name": "get_hint",
+      "action": "get",
+      "resource": "hint",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_impact",
+      "action": "get",
+      "resource": "impact",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "mcp",
+      "name": "get_inbound_plan",
+      "action": "get",
+      "resource": "inbound_plan",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "mcp",
+      "name": "get_inbound_shipment",
+      "action": "get",
+      "resource": "inbound_shipment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "get_inbound_shipment",
+      "action": "get",
+      "resource": "inbound_shipment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "get_inspection",
+      "action": "get",
+      "resource": "inspection",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "offer-availability",
+      "surface": "mcp",
+      "name": "get_inventory_feed",
+      "action": "get",
+      "resource": "inventory_feed",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pricing",
+      "surface": "mcp",
+      "name": "get_item_price",
+      "action": "get",
+      "resource": "item_price",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "shipping-and-tracking",
+      "surface": "a2a",
+      "name": "get_journey",
+      "action": "get",
+      "resource": "journey",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "shipping-and-tracking",
+      "surface": "mcp",
+      "name": "get_journey",
+      "action": "get",
+      "resource": "journey",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "labor-performance",
+      "surface": "mcp",
+      "name": "get_labor_standard",
+      "action": "get",
+      "resource": "labor_standard",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "a2a",
+      "name": "get_leg",
+      "action": "get",
+      "resource": "leg",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "mcp",
+      "name": "get_leg",
+      "action": "get",
+      "resource": "leg",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_message",
+      "action": "get",
+      "resource": "message",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "mcp",
+      "name": "get_node",
+      "action": "get",
+      "resource": "node",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "a2a",
+      "name": "get_node_scorecard",
+      "action": "get",
+      "resource": "node_scorecard",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "get_node_scorecard",
+      "action": "get",
+      "resource": "node_scorecard",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-ordering",
+      "surface": "a2a",
+      "name": "get_order",
+      "action": "get",
+      "resource": "order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-ordering",
+      "surface": "mcp",
+      "name": "get_order",
+      "action": "get",
+      "resource": "order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "order-management",
+      "surface": "mcp",
+      "name": "get_order",
+      "action": "get",
+      "resource": "order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "get_order_status",
+      "action": "get",
+      "resource": "order_status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-ordering",
+      "surface": "a2a",
+      "name": "get_order_tracking",
+      "action": "get",
+      "resource": "order_tracking",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-ordering",
+      "surface": "mcp",
+      "name": "get_order_tracking",
+      "action": "get",
+      "resource": "order_tracking",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "get_pack_levels",
+      "action": "get",
+      "resource": "pack_levels",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-payments",
+      "surface": "mcp",
+      "name": "get_payment_authorization",
+      "action": "get",
+      "resource": "payment_authorization",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-payments",
+      "surface": "a2a",
+      "name": "get_payment_status",
+      "action": "get",
+      "resource": "payment_status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "get_physical_profile",
+      "action": "get",
+      "resource": "physical_profile",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "mcp",
+      "name": "get_placement_plan",
+      "action": "get",
+      "resource": "placement_plan",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "mcp",
+      "name": "get_policy",
+      "action": "get",
+      "resource": "policy",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pricing",
+      "surface": "mcp",
+      "name": "get_price_quote",
+      "action": "get",
+      "resource": "price_quote",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "a2a",
+      "name": "get_process_flow",
+      "action": "get",
+      "resource": "process_flow",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "a2a",
+      "name": "get_process_path",
+      "action": "get",
+      "resource": "process_path",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "mcp",
+      "name": "get_process_path",
+      "action": "get",
+      "resource": "process_path",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-discovery",
+      "surface": "a2a",
+      "name": "get_product",
+      "action": "get",
+      "resource": "product",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "product-discovery",
+      "surface": "mcp",
+      "name": "get_product",
+      "action": "get",
+      "resource": "product",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "get_product",
+      "action": "get",
+      "resource": "product",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "get_product",
+      "action": "get",
+      "resource": "product",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "get_product_classification",
+      "action": "get",
+      "resource": "product_classification",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-content",
+      "surface": "a2a",
+      "name": "get_product_content",
+      "action": "get",
+      "resource": "product_content",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-content",
+      "surface": "mcp",
+      "name": "get_product_content",
+      "action": "get",
+      "resource": "product_content",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "mcp",
+      "name": "get_promise",
+      "action": "get",
+      "resource": "promise",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "order-management",
+      "surface": "mcp",
+      "name": "get_promise_health",
+      "action": "get",
+      "resource": "promise_health",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "a2a",
+      "name": "get_purchase_order",
+      "action": "get",
+      "resource": "purchase_order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "get_purchase_order",
+      "action": "get",
+      "resource": "purchase_order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "mcp",
+      "name": "get_queue_status",
+      "action": "get",
+      "resource": "queue_status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "mcp",
+      "name": "get_rebalance_recommendation",
+      "action": "get",
+      "resource": "rebalance_recommendation",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "get_receipt",
+      "action": "get",
+      "resource": "receipt",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-payments",
+      "surface": "mcp",
+      "name": "get_refund",
+      "action": "get",
+      "resource": "refund",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-payments",
+      "surface": "a2a",
+      "name": "get_refund_status",
+      "action": "get",
+      "resource": "refund_status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "mcp",
+      "name": "get_region",
+      "action": "get",
+      "resource": "region",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "mcp",
+      "name": "get_relocation",
+      "action": "get",
+      "resource": "relocation",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "mcp",
+      "name": "get_replenishment",
+      "action": "get",
+      "resource": "replenishment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_resource",
+      "action": "get",
+      "resource": "resource",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_resources",
+      "action": "get",
+      "resource": "resources",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "returns-processing",
+      "surface": "mcp",
+      "name": "get_return",
+      "action": "get",
+      "resource": "return",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-returns",
+      "surface": "a2a",
+      "name": "get_return_authorization",
+      "action": "get",
+      "resource": "return_authorization",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "a2a",
+      "name": "get_robot",
+      "action": "get",
+      "resource": "robot",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "mcp",
+      "name": "get_robot",
+      "action": "get",
+      "resource": "robot",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "get_robot",
+      "action": "get",
+      "resource": "robot",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "last-mile-delivery",
+      "surface": "a2a",
+      "name": "get_route",
+      "action": "get",
+      "resource": "route",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "last-mile-delivery",
+      "surface": "mcp",
+      "name": "get_route",
+      "action": "get",
+      "resource": "route",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "get_scenario_result",
+      "action": "get",
+      "resource": "scenario_result",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-performance",
+      "surface": "mcp",
+      "name": "get_scorecard",
+      "action": "get",
+      "resource": "scorecard",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "mcp",
+      "name": "get_seller_scorecard",
+      "action": "get",
+      "resource": "seller_scorecard",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_service",
+      "action": "get",
+      "resource": "service",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-ordering",
+      "surface": "mcp",
+      "name": "get_ship_to",
+      "action": "get",
+      "resource": "ship_to",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "mcp",
+      "name": "get_shipment_labels",
+      "action": "get",
+      "resource": "shipment_labels",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "mcp",
+      "name": "get_site_layout",
+      "action": "get",
+      "resource": "site_layout",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "task-interleaving",
+      "surface": "mcp",
+      "name": "get_site_policy",
+      "action": "get",
+      "resource": "site_policy",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "slotting-optimization",
+      "surface": "mcp",
+      "name": "get_sku_velocity",
+      "action": "get",
+      "resource": "sku_velocity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "exception-management",
+      "surface": "mcp",
+      "name": "get_sla_report",
+      "action": "get",
+      "resource": "sla_report",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "slotting-optimization",
+      "surface": "mcp",
+      "name": "get_slot_plan",
+      "action": "get",
+      "resource": "slot_plan",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_specification",
+      "action": "get",
+      "resource": "specification",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "workforce-management",
+      "surface": "mcp",
+      "name": "get_staffing_gap",
+      "action": "get",
+      "resource": "staffing_gap",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "get_station",
+      "action": "get",
+      "resource": "station",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "task-interleaving",
+      "surface": "mcp",
+      "name": "get_station",
+      "action": "get",
+      "resource": "station",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "mcp",
+      "name": "get_storage_job",
+      "action": "get",
+      "resource": "storage_job",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_system",
+      "action": "get",
+      "resource": "system",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "labor-performance",
+      "surface": "mcp",
+      "name": "get_task_type_performance",
+      "action": "get",
+      "resource": "task_type_performance",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "labor-performance",
+      "surface": "mcp",
+      "name": "get_task_type_utilization",
+      "action": "get",
+      "resource": "task_type_utilization",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "get_trailer",
+      "action": "get",
+      "resource": "trailer",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "get_transaction",
+      "action": "get",
+      "resource": "transaction",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "get_transport",
+      "action": "get",
+      "resource": "transport",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "get_vendor",
+      "action": "get",
+      "resource": "vendor",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "get_vendor_node",
+      "action": "get",
+      "resource": "vendor_node",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "get_visit",
+      "action": "get",
+      "resource": "visit",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "last-mile-delivery",
+      "surface": "mcp",
+      "name": "get_wave_stops",
+      "action": "get",
+      "resource": "wave_stops",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "fulfillment-execution",
+      "surface": "mcp",
+      "name": "get_work_batch",
+      "action": "get",
+      "resource": "work_batch",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "get_yard_board",
+      "action": "get",
+      "resource": "yard_board",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "get_yard_dwell_report",
+      "action": "get",
+      "resource": "yard_dwell_report",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "get_yard_policy",
+      "action": "get",
+      "resource": "yard_policy",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "mcp",
+      "name": "get_zone_grid",
+      "action": "get",
+      "resource": "zone_grid",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "mcp",
+      "name": "get_zone_travel_graph",
+      "action": "get",
+      "resource": "zone_travel_graph",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "a2a",
+      "name": "inbound_status",
+      "action": "inbound",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "inject_fault",
+      "action": "inject",
+      "resource": "fault",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "pricing",
+      "surface": "a2a",
+      "name": "item_price",
+      "action": "item",
+      "resource": "price",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "a2a",
+      "name": "job_status",
+      "action": "job",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_agent_surfaces",
+      "action": "list",
+      "resource": "agent_surfaces",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "list_appointments",
+      "action": "list",
+      "resource": "appointments",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "list_appointments",
+      "action": "list",
+      "resource": "appointments",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "list_asns",
+      "action": "list",
+      "resource": "asns",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "mcp",
+      "name": "list_asrs",
+      "action": "list",
+      "resource": "asrs",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "order-sourcing",
+      "surface": "mcp",
+      "name": "list_assignments",
+      "action": "list",
+      "resource": "assignments",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "list_at_risk_appointments",
+      "action": "list",
+      "resource": "at_risk_appointments",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "list_carriers",
+      "action": "list",
+      "resource": "carriers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-content",
+      "surface": "a2a",
+      "name": "list_categories",
+      "action": "list",
+      "resource": "categories",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-content",
+      "surface": "mcp",
+      "name": "list_categories",
+      "action": "list",
+      "resource": "categories",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_channels",
+      "action": "list",
+      "resource": "channels",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_containers",
+      "action": "list",
+      "resource": "containers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "linehaul-transportation",
+      "surface": "a2a",
+      "name": "list_departures",
+      "action": "list",
+      "resource": "departures",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "linehaul-transportation",
+      "surface": "mcp",
+      "name": "list_departures",
+      "action": "list",
+      "resource": "departures",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "list_docks",
+      "action": "list",
+      "resource": "docks",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_domains",
+      "action": "list",
+      "resource": "domains",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "list_equipment_units",
+      "action": "list",
+      "resource": "equipment_units",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "list_faults",
+      "action": "list",
+      "resource": "faults",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_findings",
+      "action": "list",
+      "resource": "findings",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "mcp",
+      "name": "list_functional_locations",
+      "action": "list",
+      "resource": "functional_locations",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "list_gate_record_gaps",
+      "action": "list",
+      "resource": "gate_record_gaps",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "mcp",
+      "name": "list_held_stock",
+      "action": "list",
+      "resource": "held_stock",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "task-interleaving",
+      "surface": "mcp",
+      "name": "list_hints",
+      "action": "list",
+      "resource": "hints",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "mcp",
+      "name": "list_lanes",
+      "action": "list",
+      "resource": "lanes",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "offer-availability",
+      "surface": "mcp",
+      "name": "list_listings",
+      "action": "list",
+      "resource": "listings",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "list_moves",
+      "action": "list",
+      "resource": "moves",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "mcp",
+      "name": "list_nodes",
+      "action": "list",
+      "resource": "nodes",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "exception-management",
+      "surface": "mcp",
+      "name": "list_open_exceptions",
+      "action": "list",
+      "resource": "open_exceptions",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "a2a",
+      "name": "list_open_legs",
+      "action": "list",
+      "resource": "open_legs",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "mcp",
+      "name": "list_open_legs",
+      "action": "list",
+      "resource": "open_legs",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-payments",
+      "surface": "mcp",
+      "name": "list_payment_authorizations",
+      "action": "list",
+      "resource": "payment_authorizations",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "mcp",
+      "name": "list_pick_faces",
+      "action": "list",
+      "resource": "pick_faces",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "mcp",
+      "name": "list_placement_plans",
+      "action": "list",
+      "resource": "placement_plans",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "mcp",
+      "name": "list_policies",
+      "action": "list",
+      "resource": "policies",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "a2a",
+      "name": "list_process_flows",
+      "action": "list",
+      "resource": "process_flows",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "a2a",
+      "name": "list_process_paths",
+      "action": "list",
+      "resource": "process_paths",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "process-path-management",
+      "surface": "mcp",
+      "name": "list_process_paths",
+      "action": "list",
+      "resource": "process_paths",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "list_products",
+      "action": "list",
+      "resource": "products",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "mcp",
+      "name": "list_promise_books",
+      "action": "list",
+      "resource": "promise_books",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "mcp",
+      "name": "list_promises_by_order",
+      "action": "list",
+      "resource": "promises_by_order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inbound-receiving",
+      "surface": "mcp",
+      "name": "list_receipts",
+      "action": "list",
+      "resource": "receipts",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "customer-payments",
+      "surface": "mcp",
+      "name": "list_refunds",
+      "action": "list",
+      "resource": "refunds",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "mcp",
+      "name": "list_regions",
+      "action": "list",
+      "resource": "regions",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_related",
+      "action": "list",
+      "resource": "related",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "mcp",
+      "name": "list_replenishments",
+      "action": "list",
+      "resource": "replenishments",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_resources",
+      "action": "list",
+      "resource": "resources",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "returns-processing",
+      "surface": "mcp",
+      "name": "list_returns_by_order",
+      "action": "list",
+      "resource": "returns_by_order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "list_robots",
+      "action": "list",
+      "resource": "robots",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "list_scenarios",
+      "action": "list",
+      "resource": "scenarios",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "payment-provider-simulator",
+      "surface": "mcp",
+      "name": "list_scenarios",
+      "action": "list",
+      "resource": "scenarios",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-performance",
+      "surface": "mcp",
+      "name": "list_scorecards_by_grade",
+      "action": "list",
+      "resource": "scorecards_by_grade",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "shopping-cart",
+      "surface": "a2a",
+      "name": "list_shopper_carts",
+      "action": "list",
+      "resource": "shopper_carts",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "shopping-cart",
+      "surface": "mcp",
+      "name": "list_shopper_carts",
+      "action": "list",
+      "resource": "shopper_carts",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "mcp",
+      "name": "list_sites",
+      "action": "list",
+      "resource": "sites",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "slotting-optimization",
+      "surface": "mcp",
+      "name": "list_slot_plans",
+      "action": "list",
+      "resource": "slot_plans",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_specifications",
+      "action": "list",
+      "resource": "specifications",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "asrs-control",
+      "surface": "mcp",
+      "name": "list_storage_jobs",
+      "action": "list",
+      "resource": "storage_jobs",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "list_subsystems",
+      "action": "list",
+      "resource": "subsystems",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_systems",
+      "action": "list",
+      "resource": "systems",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "list_trailer_inspections",
+      "action": "list",
+      "resource": "trailer_inspections",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "list_trailers",
+      "action": "list",
+      "resource": "trailers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "list_vendor_nodes",
+      "action": "list",
+      "resource": "vendor_nodes",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "list_visits",
+      "action": "list",
+      "resource": "visits",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "last-mile-delivery",
+      "surface": "a2a",
+      "name": "list_waves",
+      "action": "list",
+      "resource": "waves",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "last-mile-delivery",
+      "surface": "mcp",
+      "name": "list_waves",
+      "action": "list",
+      "resource": "waves",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "payment-provider-simulator",
+      "surface": "mcp",
+      "name": "mint_test_token",
+      "action": "mint",
+      "resource": "test_token",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "network-fulfillment",
+      "surface": "a2a",
+      "name": "network_demand_status",
+      "action": "network",
+      "resource": "demand_status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "node-performance",
+      "surface": "a2a",
+      "name": "node_performance",
+      "action": "node",
+      "resource": "performance",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "node-performance",
+      "surface": "a2a",
+      "name": "nodes_by_grade",
+      "action": "nodes",
+      "resource": "by_grade",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "open_inspection",
+      "action": "open",
+      "resource": "inspection",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "open_yard_check",
+      "action": "open",
+      "resource": "yard_check",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "order-management",
+      "surface": "a2a",
+      "name": "order_status",
+      "action": "order",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "a2a",
+      "name": "path_capacity",
+      "action": "path",
+      "resource": "capacity",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "a2a",
+      "name": "pick_face_status",
+      "action": "pick",
+      "resource": "face_status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "place_hold",
+      "action": "place",
+      "resource": "hold",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "poll_inbound_shipments",
+      "action": "poll",
+      "resource": "inbound_shipments",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "vendor-connectivity",
+      "surface": "mcp",
+      "name": "poll_purchase_orders",
+      "action": "poll",
+      "resource": "purchase_orders",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "a2a",
+      "name": "prepare_checkout",
+      "action": "prepare",
+      "resource": "checkout",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "prepare_checkout",
+      "action": "prepare",
+      "resource": "checkout",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "product-master",
+      "surface": "a2a",
+      "name": "product_profile",
+      "action": "product",
+      "resource": "profile",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "order-management",
+      "surface": "a2a",
+      "name": "promise_health",
+      "action": "promise",
+      "resource": "health",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "delivery-promise",
+      "surface": "a2a",
+      "name": "promise_status",
+      "action": "promise",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "propose_late_arrival_actions",
+      "action": "propose",
+      "resource": "late_arrival_actions",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "workforce-management",
+      "surface": "mcp",
+      "name": "propose_path_heads",
+      "action": "propose",
+      "resource": "path_heads",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "propose_pickup_plan",
+      "action": "propose",
+      "resource": "pickup_plan",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "propose_reschedule_plan",
+      "action": "propose",
+      "resource": "reschedule_plan",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "pricing",
+      "surface": "a2a",
+      "name": "quote_status",
+      "action": "quote",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "rank_delivery_options",
+      "action": "rank",
+      "resource": "delivery_options",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "recommend_next_door",
+      "action": "recommend",
+      "resource": "next_door",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "record_inspection_item",
+      "action": "record",
+      "resource": "inspection_item",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "record_seal",
+      "action": "record",
+      "resource": "seal",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "register_carrier",
+      "action": "register",
+      "resource": "carrier",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "reinstate_carrier",
+      "action": "reinstate",
+      "resource": "carrier",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "release_hold",
+      "action": "release",
+      "resource": "hold",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "a2a",
+      "name": "release_next_work",
+      "action": "release",
+      "resource": "next_work",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "mcp",
+      "name": "release_next_work",
+      "action": "release",
+      "resource": "next_work",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "release_securing",
+      "action": "release",
+      "resource": "securing",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "pick-face-replenishment",
+      "surface": "a2a",
+      "name": "replenishment_lookup",
+      "action": "replenishment",
+      "resource": "lookup",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "report_eta",
+      "action": "report",
+      "resource": "eta",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "request_move",
+      "action": "request",
+      "resource": "move",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "request_snapshot_refresh",
+      "action": "request",
+      "resource": "snapshot_refresh",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "a2a",
+      "name": "request_yard_move",
+      "action": "request",
+      "resource": "yard_move",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "reschedule_appointment",
+      "action": "reschedule",
+      "resource": "appointment",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "reset_world",
+      "action": "reset",
+      "resource": "world",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "resolve_gtin",
+      "action": "resolve",
+      "resource": "gtin",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "mcp",
+      "name": "resolve_service_area",
+      "action": "resolve",
+      "resource": "service_area",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-master",
+      "surface": "mcp",
+      "name": "retire_pack_level",
+      "action": "retire",
+      "resource": "pack_level",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "returns-processing",
+      "surface": "a2a",
+      "name": "return_status",
+      "action": "return",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "a2a",
+      "name": "revoke_reservation",
+      "action": "revoke",
+      "resource": "reservation",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "inventory-storage",
+      "surface": "mcp",
+      "name": "revoke_reservation",
+      "action": "revoke",
+      "resource": "reservation",
+      "authority": null,
+      "changesState": true,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "equipment-emulator",
+      "surface": "mcp",
+      "name": "run_scenario",
+      "action": "run",
+      "resource": "scenario",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "search",
+      "action": "search",
+      "resource": "",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "search_catalog",
+      "action": "search",
+      "resource": "catalog",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "product-discovery",
+      "surface": "a2a",
+      "name": "search_products",
+      "action": "search",
+      "resource": "products",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "product-discovery",
+      "surface": "mcp",
+      "name": "search_products",
+      "action": "search",
+      "resource": "products",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "yard-management",
+      "surface": "mcp",
+      "name": "secure_trailer",
+      "action": "secure",
+      "resource": "trailer",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "seller-inbound",
+      "surface": "a2a",
+      "name": "seller_compliance",
+      "action": "seller",
+      "resource": "compliance",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "node-topology",
+      "surface": "a2a",
+      "name": "serving_station",
+      "action": "serving",
+      "resource": "station",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "outbound-shipping",
+      "surface": "a2a",
+      "name": "shipment_status",
+      "action": "shipment",
+      "resource": "status",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "task-interleaving",
+      "surface": "a2a",
+      "name": "site_interleaving_overview",
+      "action": "site",
+      "resource": "interleaving_overview",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "a2a",
+      "name": "site_layout",
+      "action": "site",
+      "resource": "layout",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "exception-management",
+      "surface": "a2a",
+      "name": "sla_status",
+      "action": "sla",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "slotting-optimization",
+      "surface": "a2a",
+      "name": "slot_plan_review",
+      "action": "slot",
+      "resource": "plan_review",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "workforce-management",
+      "surface": "a2a",
+      "name": "staffing_status",
+      "action": "staffing",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "task-interleaving",
+      "surface": "a2a",
+      "name": "station_hint_status",
+      "action": "station",
+      "resource": "hint_status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "a2a",
+      "name": "station_queue",
+      "action": "station",
+      "resource": "queue",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "a2a",
+      "name": "subsystem_capacity",
+      "action": "subsystem",
+      "resource": "capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "suggest_reorder",
+      "action": "suggest",
+      "resource": "reorder",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "dock-scheduling",
+      "surface": "mcp",
+      "name": "suspend_carrier",
+      "action": "suspend",
+      "resource": "carrier",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "labor-performance",
+      "surface": "a2a",
+      "name": "task_type_status",
+      "action": "task",
+      "resource": "type_status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "network-inventory-planning",
+      "surface": "a2a",
+      "name": "transfer_status",
+      "action": "transfer",
+      "resource": "status",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "a2a",
+      "name": "transport_status",
+      "action": "transport",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "facility-layout",
+      "surface": "a2a",
+      "name": "travel_distance",
+      "action": "travel",
+      "resource": "distance",
+      "authority": null,
+      "changesState": false,
+      "confirmation": "unclassified"
+    },
+    {
+      "context": "storefront-bff",
+      "surface": "mcp",
+      "name": "update_cart",
+      "action": "update",
+      "resource": "cart",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "yard-management",
+      "surface": "a2a",
+      "name": "yard_status",
+      "action": "yard",
+      "resource": "status",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    }
+  ],
+  "ambiguous": [
+    {
+      "action": "check",
+      "resource": "availability",
+      "contexts": [
+        "inventory-storage",
+        "offer-availability"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "appointment",
+      "contexts": [
+        "dock-scheduling",
+        "inbound-receiving"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "cart",
+      "contexts": [
+        "shopping-cart",
+        "storefront-bff"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "container",
+      "contexts": [
+        "inventory-storage",
+        "iqvo-assets-control"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "inbound_shipment",
+      "contexts": [
+        "seller-inbound",
+        "vendor-connectivity"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "order",
+      "contexts": [
+        "customer-ordering",
+        "order-management"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "product",
+      "contexts": [
+        "product-discovery",
+        "product-master",
+        "storefront-bff"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "robot",
+      "contexts": [
+        "amr-fleet-control",
+        "equipment-emulator"
+      ]
+    },
+    {
+      "action": "get",
+      "resource": "station",
+      "contexts": [
+        "material-flow-control",
+        "task-interleaving"
+      ]
+    },
+    {
+      "action": "list",
+      "resource": "appointments",
+      "contexts": [
+        "dock-scheduling",
+        "inbound-receiving"
+      ]
+    },
+    {
+      "action": "list",
+      "resource": "scenarios",
+      "contexts": [
+        "equipment-emulator",
+        "payment-provider-simulator"
+      ]
+    }
+  ]
+}

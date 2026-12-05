@@ -55,7 +55,10 @@ The act slice's propose response also carries an advisory, read-only `exceptionC
   it belongs in a bounded-context repo (ADR 0001), not here.
 - **The LLM reasoner's only actuators are allow-listed MCP read tools**
   (`LLM_TOOL_ALLOWLIST`). It must never gain a raw HTTP client, DB handle or
-  shell. An unrecognized `LLM_MODE` is a startup error, never a silent
+  shell. At startup every entry must resolve, in the pinned fleet capability
+  graph, to a route that needs no confirmation (ADR 0036;
+  `cmd/agent/reasoner_graph.go` holds the exception list, which may only
+  shrink). An unrecognized `LLM_MODE` is a startup error, never a silent
   fallback to `off`.
 - **Untrusted input is rejected, never defaulted.** Unknown enum values (MCP
   args, REST params, the LLM's `submit_plan`) are rejected explicitly.
