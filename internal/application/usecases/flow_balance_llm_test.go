@@ -24,14 +24,14 @@ func (f *fakeReasoner) Reason(_ context.Context, b ports.Brief) (ports.Plan, err
 }
 
 type fakeMetrics struct {
-	useCase, mode, source string
-	agree                 *bool
-	calls                 int
+	useCase, mode, source, trigger string
+	agree                          *bool
+	calls                          int
 }
 
-func (m *fakeMetrics) RecordArbitration(_ context.Context, useCase, mode, source string, agree *bool) {
+func (m *fakeMetrics) RecordArbitration(_ context.Context, useCase, mode, source, trigger string, agree *bool) {
 	m.calls++
-	m.useCase, m.mode, m.source, m.agree = useCase, mode, source, agree
+	m.useCase, m.mode, m.source, m.trigger, m.agree = useCase, mode, source, trigger, agree
 }
 
 // healthy wires the three upstream fakes so the deterministic path yields
@@ -73,6 +73,26 @@ func TestFlowBalanceAdvisory_LLMArbitration(t *testing.T) {
 	t.Run("on: out-of-vocabulary plan falls back", func(t *testing.T) {
 		assertOnFallsBackOnInvalidLLMPlan(t)
 	})
+	t.Run("a sampler goal is counted with trigger=sampler", func(t *testing.T) {
+		assertSamplerTriggerRecorded(t)
+	})
+}
+
+// assertSamplerTriggerRecorded checks that a context marked by the shadow
+// sampler (ADR 0038) reaches the metrics as trigger=sampler, while the
+// decision itself is unchanged.
+func assertSamplerTriggerRecorded(t *testing.T) {
+	t.Helper()
+	wes, wfm, fe := healthy()
+	m := &fakeMetrics{}
+	uc := &usecases.FlowBalanceAdvisory{Wes: wes, WFM: wfm, FE: fe, Reasoner: &fakeReasoner{plan: ports.Plan{RecommendedAction: "hold", Rationale: "x"}}, LLMMode: policy.LLMShadow, Metrics: m}
+	got, err := uc.Execute(usecases.WithSamplerTrigger(context.Background()), "b", "s", "pick")
+	if err != nil || got.RecommendedAction != policy.ActionAssignLabor {
+		t.Fatalf("got %+v err=%v", got, err)
+	}
+	if m.trigger != "sampler" || m.calls != 1 {
+		t.Fatalf("metrics %+v, want trigger=sampler", m)
+	}
 }
 
 // assertZeroModeIsOff checks that an unwired LLMMode (the zero value)
@@ -112,7 +132,7 @@ func assertShadowArbitration(t *testing.T) {
 	if r.calls != 1 {
 		t.Fatalf("reasoner calls = %d", r.calls)
 	}
-	if m.calls != 1 || m.useCase != "flow_balance_advisory" || m.mode != "shadow" || m.source != "deterministic" || m.agree == nil || *m.agree {
+	if m.calls != 1 || m.useCase != "flow_balance_advisory" || m.mode != "shadow" || m.source != "deterministic" || m.trigger != "request" || m.agree == nil || *m.agree {
 		t.Fatalf("metrics %+v", m)
 	}
 	assertShadowBrief(t, r)

@@ -14,8 +14,12 @@ import (
 // names passed to meter.Int64Counter, NOT pre-suffixed Prometheus series
 // names):
 //
-//	ops_agent.llm.arbitrations{use.case,mode,source}
-//	ops_agent.llm.agreement{use.case,mode,agree}   (only when a valid plan existed)
+//	ops_agent.llm.arbitrations{use.case,mode,source,trigger}
+//	ops_agent.llm.agreement{use.case,mode,agree,trigger}   (only when a valid plan existed)
+//
+// trigger is "request" or "sampler" (ADR 0038): the shadow sampler's goals
+// are counted apart from organic traffic. Adding an attribute never renames
+// the exported series, so existing queries keep working (they sum over it).
 //
 // The second instrument is deliberately named "agreement" (singular), not
 // "agreements": the OTel Collector's Prometheus exporter converts "." to
@@ -61,17 +65,19 @@ func NewArbitrationMetrics() (*ArbitrationMetrics, error) {
 }
 
 // RecordArbitration implements ports.ArbitrationMetrics.
-func (m *ArbitrationMetrics) RecordArbitration(ctx context.Context, useCase, mode, source string, agree *bool) {
+func (m *ArbitrationMetrics) RecordArbitration(ctx context.Context, useCase, mode, source, trigger string, agree *bool) {
 	m.arbitrations.Add(ctx, 1, metric.WithAttributes(
 		attribute.String("use.case", useCase),
 		attribute.String("mode", mode),
 		attribute.String("source", source),
+		attribute.String("trigger", trigger),
 	))
 	if agree != nil {
 		m.agreement.Add(ctx, 1, metric.WithAttributes(
 			attribute.String("use.case", useCase),
 			attribute.String("mode", mode),
 			attribute.Bool("agree", *agree),
+			attribute.String("trigger", trigger),
 		))
 	}
 }
