@@ -3,6 +3,7 @@ package a2a
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2aclient"
+	"github.com/sony/gobreaker/v2"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -19,6 +21,8 @@ import (
 
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/httpclient"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/authority"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
+	"github.com/claudioed/warehouse-ops-agent/internal/resilience"
 )
 
 // tracerName is the OTel instrumentation scope of the delegation spans.
@@ -76,6 +80,11 @@ type peer struct {
 	baseURL     string
 	http        *http.Client
 	unreachable error
+	// breaker trips after BreakerFailures consecutive transport failures and
+	// lets one probe through BreakerOpen later; now is the clock the envelope
+	// is judged against (the tests fix it).
+	breaker *gobreaker.CircuitBreaker[answer]
+	now     func() time.Time
 
 	mu     sync.Mutex
 	client *a2aclient.Client
@@ -88,7 +97,8 @@ func newPeer(baseURL string, httpClient *http.Client, timeout time.Duration, unr
 	if httpClient == nil {
 		httpClient = httpclient.New(timeout)
 	}
-	return &peer{baseURL: strings.TrimRight(baseURL, "/"), http: httpClient, unreachable: unreachable}
+	return &peer{baseURL: strings.TrimRight(baseURL, "/"), http: httpClient, unreachable: unreachable,
+		breaker: newPeerBreaker(BreakerInterval, BreakerOpen), now: time.Now}
 }
 
 func (p *peer) fail(format string, args ...any) error {
@@ -98,8 +108,17 @@ func (p *peer) fail(format string, args ...any) error {
 // ask sends one skill call ({"skill": ..., "arguments": ...} as a data
 // part) and returns the decoded answer. Transport failures and answers that
 // break the envelope contract wrap p.unreachable; a peer problem is
-// returned in the answer for the caller to classify.
+// returned in the answer for the caller to classify. Every ask runs under
+// the goal's control envelope (ADR 0037): the span carries the goal id and
+// the hop, the message metadata carries them with the deadline, and the
+// hop limit, the deadline, the repeat guard and the peer breaker refuse
+// a call before it reaches the wire.
 func (p *peer) ask(ctx context.Context, skill string, args map[string]any) (answer, error) {
+	env := EnvelopeFrom(ctx, p.now())
+	hop := env.Hop // a refused delegation (hop limit reached) is spanned at the hop that refused it
+	if env.Hop < controlenvelope.MaxHops {
+		hop++
+	}
 	ctx, span := otel.Tracer(tracerName).Start(ctx, "a2a.skill "+skill,
 		trace.WithSpanKind(trace.SpanKindClient),
 		trace.WithAttributes(attribute.String("a2a.skill", skill)),
@@ -107,10 +126,12 @@ func (p *peer) ask(ctx context.Context, skill string, args map[string]any) (answ
 			attribute.String(authority.AttrOperationName, authority.OpInvokeAgent),
 			attribute.String(authority.AttrAgentName, authority.AgentName),
 			attribute.String(authority.AttrAuthority, skillAuthority[skill]),
+			attribute.String(controlenvelope.MetaGoalID, env.GoalID),
+			attribute.Int(controlenvelope.MetaHop, hop),
 		),
 	)
 	defer span.End()
-	ans, err := p.doAsk(ctx, skill, args)
+	ans, err := p.doAsk(ctx, env, skill, args)
 	if err != nil {
 		span.SetStatus(codes.Error, err.Error())
 	} else if ans.problem != nil {
@@ -119,13 +140,40 @@ func (p *peer) ask(ctx context.Context, skill string, args map[string]any) (answ
 	return ans, err
 }
 
-// doAsk is ask without the span.
-func (p *peer) doAsk(ctx context.Context, skill string, args map[string]any) (answer, error) {
+// doAsk is ask without the span: the envelope gates first, then the breaker
+// wraps the wire call.
+func (p *peer) doAsk(ctx context.Context, env *controlenvelope.Envelope, skill string, args map[string]any) (answer, error) {
+	child, err := env.ForDelegation()
+	if err != nil {
+		return answer{}, p.fail("%v", err)
+	}
+	now := p.now()
+	if child.Expired(now) {
+		return answer{}, p.fail("%v", controlenvelope.ErrExpired)
+	}
+	key := controlenvelope.RepeatKey(p.baseURL, skill, args)
+	if env.Seen(key) {
+		return answer{}, p.fail("the same skill with the same arguments was already asked of this peer within the goal")
+	}
+	env.Record(key)
+	ctx, cancel := resilience.CallTimeout(ctx, child.Remaining(now))
+	defer cancel()
+	msg := a2a.NewMessage(a2a.MessageRoleUser, a2a.NewDataPart(map[string]any{"skill": skill, "arguments": args}))
+	msg.Metadata = child.Metadata()
+	ans, err := p.breaker.Execute(func() (answer, error) { return p.send(ctx, msg) })
+	if errors.Is(err, gobreaker.ErrOpenState) {
+		trace.SpanFromContext(ctx).SetAttributes(attribute.String(peerCircuitAttr, "open"))
+		return answer{}, p.fail("peer circuit breaker open after %d consecutive failures", BreakerFailures)
+	}
+	return ans, err
+}
+
+// send is one message over the resolved protocol client.
+func (p *peer) send(ctx context.Context, msg *a2a.Message) (answer, error) {
 	client, err := p.resolve(ctx)
 	if err != nil {
 		return answer{}, err
 	}
-	msg := a2a.NewMessage(a2a.MessageRoleUser, a2a.NewDataPart(map[string]any{"skill": skill, "arguments": args}))
 	resp, err := client.SendMessage(ctx, &a2a.SendMessageRequest{Message: msg})
 	if err != nil {
 		return answer{}, p.fail("SendMessage: %v", err)

@@ -18,7 +18,9 @@ LLM reasoner behind that layer (ADR 0004).
 
 - **WRITE CAPABILITY = the three act slices ONLY (ADR-0027, ADR-0029, ADR-0035) — architecture rule, never
 
-The act slice's propose response also carries an advisory, read-only `exceptionContext` from exception-management over A2A (ADR 0028, opt-in `EXCEPTION_MANAGEMENT_A2A_URL`); the a2a adapter holds exactly four clients (release, exception context, labor assignment, appointment reschedule), the second implements only `ExceptionContext.OpenExceptions`, and it never gates or alters minting. Every MCP tool declares a `com.warehouse/authority` level (L1 read, L2 recommend; ADR-0029). A2A carries delegation only; the fleet rule is `.claude/rules/fleet/a2a.md`.
+The act slice's propose response also carries an advisory, read-only `exceptionContext` from exception-management over A2A (ADR 0028, opt-in `EXCEPTION_MANAGEMENT_A2A_URL`); the a2a adapter holds exactly four clients (release, exception context, labor assignment, appointment reschedule), the second implements only `ExceptionContext.OpenExceptions`, and it never gates or alters minting. Every MCP tool declares a `com.warehouse/authority` level (L1 read, L2 recommend; ADR-0029). A2A carries delegation only; the fleet rule is `.claude/rules/fleet/a2a.md`. Every delegation runs under the control envelope
+(ADR 0037: goal id, hop and deadline in the message metadata, two hops at most, a
+repeat guard and a peer breaker; `warehouse.goal.id`/`warehouse.goal.hop` on the span).
   widen it.** The three writes are `release_next_work`
   (`POST /act/release-next-work/{proposals,approvals}`, delegated to
   wes-work-planning, opt-in via `WES_WORK_PLANNING_A2A_URL`) and `assign_labor`
