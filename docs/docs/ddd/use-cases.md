@@ -54,7 +54,7 @@ and [MCP tools](../mcp/tools.md); this page describes behaviour.
 `buildingId`, `shiftId`, optional planning binding).
 
 **Reads:** facility-layout `list_sites` once; per target wes-work-planning
-`peek_backlog_telemetry`, workforce-management `get_staffing_gap`,
+`get_backlog_telemetry`, workforce-management `get_staffing_gap`,
 fulfillment-execution `get_queue_status` and `diagnose_stuck_tasks`
 (`withinSeconds = 0`, filtered to the target's `processPath`).
 
@@ -88,7 +88,7 @@ step, binding constraint, per-step rates, warnings) or an
 
 **Inputs:** `pathId`, `buildingId`, `shiftId`.
 
-**Reads:** wes-work-planning `peek_rebalance_recommendation`,
+**Reads:** wes-work-planning `get_rebalance_recommendation`,
 workforce-management `get_staffing_gap`, fulfillment-execution
 `diagnose_stuck_tasks` (`withinSeconds = 900`), then labor-performance
 `get_task_type_utilization` for the task type bound to `pathId`.

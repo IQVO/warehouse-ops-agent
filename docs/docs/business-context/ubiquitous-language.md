@@ -45,7 +45,7 @@ enum the upstream context defines, never reinterpreted:
 
 | Word | Owning context | Code identifier here | What it means there |
 |---|---|---|---|
-| **RebalanceAction** (`NoActionNeeded`, `ThrottleUpstream`, `ReassignLabor`) | `wes-work-planning` | `policy.RebalanceAction`, `policy.ParseRebalanceAction` | The action `peek_rebalance_recommendation` returns for a path's current flow state. |
+| **RebalanceAction** (`NoActionNeeded`, `ThrottleUpstream`, `ReassignLabor`) | `wes-work-planning` | `policy.RebalanceAction`, `policy.ParseRebalanceAction` | The action `get_rebalance_recommendation` returns for a path's current flow state. |
 | **TaskType** (`PICK`, `PACK`, `SLAM`) | `fulfillment-execution` | `policy.TaskType`, `TaskType.Valid` | The kind of task a lease belongs to. |
 | **SKU**, **usable stock**, **reservation** | `inventory-storage` | `policy.AvailabilitySignal`, `policy.BinLine`, `ports.Availability`, `ports.BinOccupancy` | Product identity and stock-state vocabulary; see that context's own ubiquitous-language page for the full model. |
 | **SiteCode**, **Zone**, **location code** | `facility-layout` | `PathTarget.SiteCode`, `policy.TravelDistanceReading` | Physical-structure vocabulary; read to group the daily brief and to measure travel, never to reason about placement legality. |

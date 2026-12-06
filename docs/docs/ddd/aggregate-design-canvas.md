@@ -51,7 +51,7 @@ These reject untrusted input; none guards a stored state.
 
 | Rule | Enforced by | Rejects |
 |---|---|---|
-| wes `RebalanceAction` is one of `NoActionNeeded`, `ThrottleUpstream`, `ReassignLabor` | `policy.ParseRebalanceAction` | an unknown action from `peek_rebalance_recommendation` (the use case returns an error, HTTP 400) |
+| wes `RebalanceAction` is one of `NoActionNeeded`, `ThrottleUpstream`, `ReassignLabor` | `policy.ParseRebalanceAction` | an unknown action from `get_rebalance_recommendation` (the use case returns an error, HTTP 400) |
 | `TaskType` is one of `PICK`, `PACK`, `SLAM` | `policy.TaskType.Valid`, checked by `policy.Evaluate` | an unknown `taskType` on `detect_stranded_reservation` |
 | `severity` filter is `info`, `warning` or `critical` | `severityRank` + `invalidSeverityErr` (`inbound/mcp`) | an unknown `list_open_exceptions` filter |
 | `LLM_MODE` is `off`, `shadow` or `on` | `policy.ParseLLMMode` | an unknown mode — a startup error in `cmd/agent/reasoner.go` |

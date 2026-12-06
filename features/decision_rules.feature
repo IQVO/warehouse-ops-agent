@@ -32,7 +32,7 @@ Feature: Decision rules of the daily brief, the flow-balance advisory and its ar
 
     Examples:
       | threshold | planned | active | stuck | first                 | second               |
-      | over      | 5       | 5      | 2     | peek_backlog_telemetry | diagnose_stuck_tasks |
+      | over      | 5       | 5      | 2     | get_backlog_telemetry | diagnose_stuck_tasks |
       | within    | 5       | 2      | 2     | get_staffing_gap      | diagnose_stuck_tasks |
 
   Scenario: A deep queue is reported but is never a signal of its own

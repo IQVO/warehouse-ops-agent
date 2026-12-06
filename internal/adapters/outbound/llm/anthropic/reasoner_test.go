@@ -64,7 +64,7 @@ func brief() ports.Brief {
 	return ports.Brief{
 		UseCase:        "flow_balance_advisory",
 		Question:       "What should the operator do on path pick?",
-		Facts:          map[string]any{"wes-work-planning.peek_rebalance_recommendation": map[string]any{"action": "ReassignLabor", "backlogDepth": 40}},
+		Facts:          map[string]any{"wes-work-planning.get_rebalance_recommendation": map[string]any{"action": "ReassignLabor", "backlogDepth": 40}},
 		AllowedActions: []string{"assign_labor", "release_next_work", "hold"},
 		Tools: []ports.ToolSpec{{
 			Upstream: "workforce-management", Name: "get_staffing_gap", Description: "Planned vs active heads on a path.",

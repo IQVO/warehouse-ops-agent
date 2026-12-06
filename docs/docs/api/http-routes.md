@@ -151,7 +151,7 @@ for both the liveness and the readiness probe. There is no `/readyz` route.
 | Order | Upstream tool | Arguments | Used for |
 |---|---|---|---|
 | once | facility-layout `list_sites` | none | site names (`siteName`); a failure leaves `siteName` empty |
-| per path | wes-work-planning `peek_backlog_telemetry` | `pathId` | `backlog` |
+| per path | wes-work-planning `get_backlog_telemetry` | `pathId` | `backlog` |
 | per path | workforce-management `get_staffing_gap` | `buildingId`, `shiftId`, `pathId` | `staffing` |
 | per path | fulfillment-execution `get_queue_status` | `processPath` | `queue` |
 | per path | fulfillment-execution `diagnose_stuck_tasks` | `withinSeconds = 0` (already-expired leases only) | `stuck`, filtered to tasks whose type equals the path's `processPath` |
@@ -198,7 +198,7 @@ time. It does not skip the path.
       "pathId": "pick-zone-a",
       "severity": "warning",
       "summary": "2 independent flow-imbalance signal(s) correlated for path pick-zone-a",
-      "evidence": ["wes-work-planning peek_backlog_telemetry: over alarm threshold (backlogDepth=120, wip=8)", "..."]
+      "evidence": ["wes-work-planning get_backlog_telemetry: over alarm threshold (backlogDepth=120, wip=8)", "..."]
     }
   ],
   "slotPlanWatch": {
@@ -297,7 +297,7 @@ and if that call fails the staffing signal is treated as missing.
 
 | Upstream tool | Arguments |
 |---|---|
-| wes-work-planning `peek_rebalance_recommendation` | `pathId` |
+| wes-work-planning `get_rebalance_recommendation` | `pathId` |
 | workforce-management `get_staffing_gap` | `buildingId`, `shiftId`, `pathId` |
 | fulfillment-execution `diagnose_stuck_tasks` | `withinSeconds = 900` (the 15-minute `defaultStuckTaskWindow`) |
 | labor-performance `get_task_type_utilization` | the task type bound to `pathId` through the `processPath` of a `DAILY_BRIEF_PATH_TARGETS` entry; called only when the wes signal arrived and the path is bound |

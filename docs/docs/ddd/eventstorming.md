@@ -53,7 +53,7 @@ kind exists on these boards (see [Aggregate design canvas](./aggregate-design-ca
 flowchart LR
     Lead["Shift lead or agentic host"]:::actor
     FL["facility-layout list_sites"]:::external
-    WP["wes-work-planning peek_backlog_telemetry"]:::external
+    WP["wes-work-planning get_backlog_telemetry"]:::external
     WM["workforce-management get_staffing_gap"]:::external
     FEq["fulfillment-execution get_queue_status"]:::external
     FEs["fulfillment-execution diagnose_stuck_tasks"]:::external
@@ -89,7 +89,7 @@ Omits: the per-path loop and the `Unavailable` bookkeeping.
 ```mermaid
 flowchart LR
     Host["Agentic host or HTTP client"]:::actor
-    WP["wes-work-planning peek_rebalance_recommendation"]:::external
+    WP["wes-work-planning get_rebalance_recommendation"]:::external
     WM["workforce-management get_staffing_gap"]:::external
     FE["fulfillment-execution diagnose_stuck_tasks"]:::external
     LP["labor-performance get_task_type_utilization"]:::external
@@ -167,7 +167,7 @@ Omits: the per-branch evidence lines.
 | Sticky | Kind | Code evidence |
 |---|---|---|
 | Shift lead / agentic host / HTTP client / planner | Actor | callers of `internal/adapters/inbound/{http,mcp}` |
-| `list_sites`, `peek_backlog_telemetry`, `peek_rebalance_recommendation`, `get_staffing_gap`, `get_queue_status`, `diagnose_stuck_tasks`, `get_task_type_utilization`, `check_availability`, `get_bin_occupancy`, `get_process_path_capacity` | External System | `internal/adapters/outbound/mcpclient/*.go` `callTool` literals |
+| `list_sites`, `get_backlog_telemetry`, `get_rebalance_recommendation`, `get_staffing_gap`, `get_queue_status`, `diagnose_stuck_tasks`, `get_task_type_utilization`, `check_availability`, `get_bin_occupancy`, `get_process_path_capacity` | External System | `internal/adapters/outbound/mcpclient/*.go` `callTool` literals |
 | Anthropic Messages API | External System | `internal/adapters/outbound/llm/anthropic/reasoner.go` |
 | Two-or-more-signals rule | Policy | `policy.deriveExceptions` |
 | Capacity outlook fail-open | Policy | `policy.SummarizeCapacityOutlook`, `usecases.CapacityOutlook.Execute` |

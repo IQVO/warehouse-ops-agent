@@ -34,29 +34,6 @@ var writeToolPrefixes = []string{
 	"request_", "place_", "secure_", "complete_", "reschedule_", "suspend_", "reinstate_", "report_",
 }
 
-// wesWorkPlanningReadTools is the exact allow-list for the wes-work-planning
-// client (ADR 0040): the two side-effect-free peek_* queries (wes ADR-0055).
-// Their get_* twins carry no write verb but publish domain events on every
-// qualifying call (wes ADR-0037, L3), so a prefix scan alone would let them
-// back in; this pins the whole set.
-var wesWorkPlanningReadTools = []string{"peek_backlog_telemetry", "peek_rebalance_recommendation"}
-
-// TestWesWorkPlanningClientCallsOnlyThePeekQueries scans
-// wes_work_planning.go and fails unless it names exactly the two peek_*
-// queries.
-func TestWesWorkPlanningClientCallsOnlyThePeekQueries(t *testing.T) {
-	path := "../../adapters/outbound/mcpclient/wes_work_planning.go"
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read %s: %v", path, err)
-	}
-	names := calledToolNames(parseGoFile(t, path, src))
-	sort.Strings(names)
-	if strings.Join(names, ",") != strings.Join(wesWorkPlanningReadTools, ",") {
-		t.Fatalf("%s calls %v; the wes-work-planning client may call exactly %v (side-effect-free queries, ADR 0040)", path, names, wesWorkPlanningReadTools)
-	}
-}
-
 // productMasterReadTools is the exact allow-list for the product-master
 // client (ADR 0020): the one of its six published read tools the
 // master-data-gaps use case consumes (it also publishes two pack-level

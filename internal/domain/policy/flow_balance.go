@@ -2,7 +2,7 @@ package policy
 
 import "fmt"
 
-// RebalanceAction mirrors wes-work-planning's peek_rebalance_recommendation
+// RebalanceAction mirrors wes-work-planning's get_rebalance_recommendation
 // action enum (see that context's apis/openapi.yaml RebalanceAction schema).
 // It is a closed set: any string outside these three values is untrusted
 // input from an upstream tool response and must be rejected by
@@ -16,7 +16,7 @@ const (
 )
 
 // ParseRebalanceAction validates a raw action string from wes-work-planning's
-// peek_rebalance_recommendation tool response against the closed enum. An
+// get_rebalance_recommendation tool response against the closed enum. An
 // unrecognized value is untrusted input and is rejected with an error —
 // callers must never substitute a default action for it.
 func ParseRebalanceAction(raw string) (RebalanceAction, error) {
@@ -41,7 +41,7 @@ const (
 )
 
 // RebalanceSignal is the domain-owned mirror of the reading gathered from
-// wes-work-planning's peek_rebalance_recommendation tool. Source identifies
+// wes-work-planning's get_rebalance_recommendation tool. Source identifies
 // which tool call produced it, for the decision's evidence trail; it carries
 // no upstream Go type, keeping this package free of any adapter/ports
 // dependency (see TestHexagonalDependencyRules: domain depends on domain
@@ -92,7 +92,7 @@ type UtilizationSignal struct {
 }
 
 // FlowBalanceEvidenceEntry is one line of the decision's evidence trail: which reading
-// (identified by Source, e.g. "wes-work-planning.peek_rebalance_recommendation")
+// (identified by Source, e.g. "wes-work-planning.get_rebalance_recommendation")
 // drove the decision, and what it showed.
 type FlowBalanceEvidenceEntry struct {
 	Source string
@@ -182,7 +182,7 @@ func Decide(pathId string, wes *RebalanceSignal, wfm *StaffingSignal, fe *StuckT
 func missingSignals(wes *RebalanceSignal, wfm *StaffingSignal, fe *StuckTasksSignal) []string {
 	var missing []string
 	if wes == nil {
-		missing = append(missing, "wes-work-planning.peek_rebalance_recommendation")
+		missing = append(missing, "wes-work-planning.get_rebalance_recommendation")
 	}
 	if wfm == nil {
 		missing = append(missing, "workforce-management.get_staffing_gap")

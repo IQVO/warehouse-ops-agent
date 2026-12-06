@@ -16,7 +16,7 @@ package ports
 
 // --- wes-work-planning read-model DTOs -----------------------------------
 
-// BacklogTelemetry mirrors wes-work-planning's peek_backlog_telemetry tool
+// BacklogTelemetry mirrors wes-work-planning's get_backlog_telemetry tool
 // output.
 type BacklogTelemetry struct {
 	PathId             string `json:"pathId"`
@@ -27,7 +27,7 @@ type BacklogTelemetry struct {
 }
 
 // RebalanceRecommendation mirrors wes-work-planning's
-// peek_rebalance_recommendation tool output.
+// get_rebalance_recommendation tool output.
 type RebalanceRecommendation struct {
 	PathId       string `json:"pathId"`
 	Action       string `json:"action"`

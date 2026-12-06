@@ -2,7 +2,7 @@
 //
 // FlowBalanceAdvisory (this T2 slice) is the first concrete use case: it
 // orchestrates the three outbound MCP-client ports built in T1 — wes
-// (peek_rebalance_recommendation), workforce-management (get_staffing_gap),
+// (get_rebalance_recommendation), workforce-management (get_staffing_gap),
 // and fulfillment-execution (diagnose_stuck_tasks) — gathers their readings,
 // and hands them to the internal/domain/policy correlation rule to produce
 // one ranked FlowBalanceException recommendation. It never writes directly
@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	wesSource = "wes-work-planning.peek_rebalance_recommendation"
+	wesSource = "wes-work-planning.get_rebalance_recommendation"
 	wfmSource = "workforce-management.get_staffing_gap"
 	feSource  = "fulfillment-execution.diagnose_stuck_tasks"
 	lpSource  = "labor-performance.get_task_type_utilization"
@@ -251,7 +251,7 @@ func flowBalanceFacts(wes *policy.RebalanceSignal, wfm *policy.StaffingSignal, f
 	return facts
 }
 
-// gatherRebalanceSignal calls wes-work-planning's peek_rebalance_recommendation
+// gatherRebalanceSignal calls wes-work-planning's get_rebalance_recommendation
 // and validates its action enum. A transport/call error degrades to (nil,
 // nil) — signal unavailable, no hard failure. An unrecognized enum value is
 // untrusted input and is returned as an error, per the reject-never-default

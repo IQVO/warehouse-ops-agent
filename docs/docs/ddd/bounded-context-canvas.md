@@ -89,7 +89,7 @@ flowchart LR
         out9[["Prometheus and Loki<br/>(observability)"]]:::ext
         out10[["Anthropic Messages API<br/>(LLM_MODE shadow or on)"]]:::ext
     end
-    BC -.->|"qry - MCP<br/>peek_backlog_telemetry,<br/>peek_rebalance_recommendation"| out0
+    BC -.->|"qry - MCP<br/>get_backlog_telemetry,<br/>get_rebalance_recommendation"| out0
     BC -.->|"qry - REST<br/>work units by reference,<br/>throughput report"| out0
     BC -.->|"qry - MCP<br/>get_queue_status,<br/>diagnose_stuck_tasks"| out1
     BC -.->|"qry - REST<br/>tasks by order ref, throughput<br/>report"| out1
@@ -216,8 +216,8 @@ Every outbound call is a read. "Live" means a use case calls it today;
 
 | Collaborator | Message | Type | Channel | Relationship |
 |---|---|---|---|---|
-| `wes-work-planning` (Core) | backlog telemetry | Query | MCP `peek_backlog_telemetry` — live (daily brief) | Customer / Conformist of OHS |
-| `wes-work-planning` (Core) | rebalance recommendation | Query | MCP `peek_rebalance_recommendation` — live (E1) | Customer / Conformist of OHS |
+| `wes-work-planning` (Core) | backlog telemetry | Query | MCP `get_backlog_telemetry` — live (daily brief) | Customer / Conformist of OHS |
+| `wes-work-planning` (Core) | rebalance recommendation | Query | MCP `get_rebalance_recommendation` — live (E1) | Customer / Conformist of OHS |
 | `fulfillment-execution` (Core) | queue status | Query | MCP `get_queue_status` — live (daily brief) | Customer / Conformist of OHS |
 | `fulfillment-execution` (Core) | stuck tasks | Query | MCP `diagnose_stuck_tasks` — live (daily brief, E1, E2) | Customer / Conformist of OHS |
 | `workforce-management` (Supporting) | staffing gap | Query | MCP `get_staffing_gap` — live (daily brief, E1) | Customer / Conformist of OHS |

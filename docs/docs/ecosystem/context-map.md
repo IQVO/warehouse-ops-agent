@@ -89,7 +89,7 @@ flowchart LR
     OBS["Prometheus / Loki<br/>observability"]
     LLM["Anthropic Messages API<br/>external, optional"]
 
-    WP -->|"U OHS / D CF - MCP peek_backlog_telemetry, peek_rebalance_recommendation + REST work-units + reports"| WOA
+    WP -->|"U OHS / D CF - MCP get_backlog_telemetry, get_rebalance_recommendation + REST work-units + reports"| WOA
     FE -->|"U OHS / D CF - MCP get_queue_status, diagnose_stuck_tasks + REST tasks + reports"| WOA
     IS -->|"U OHS / D CF - MCP check_availability, get_bin_occupancy + REST reservations + reports"| WOA
     WPL -->|"U OHS / D CF - MCP get_process_path_capacity, read tools only"| WOA
@@ -127,7 +127,7 @@ context.
 
 | Upstream | Pattern | Technology | Status | Evidence |
 |---|---|---|---|---|
-| `wes-work-planning` (Core) | OHS / Conformist | MCP `peek_backlog_telemetry`, `peek_rebalance_recommendation`; REST `GET /work-units?reference=`; reports `/reports/throughput` | live | `mcpclient/wes_work_planning.go`, `restclient/clients.go`, `restclient/reports_clients.go` |
+| `wes-work-planning` (Core) | OHS / Conformist | MCP `get_backlog_telemetry`, `get_rebalance_recommendation`; REST `GET /work-units?reference=`; reports `/reports/throughput` | live | `mcpclient/wes_work_planning.go`, `restclient/clients.go`, `restclient/reports_clients.go` |
 | `fulfillment-execution` (Core) | OHS / Conformist | MCP `get_queue_status`, `diagnose_stuck_tasks` (live); REST `GET /tasks?orderRef=` (joined via each WorkUnit's id, not the plain order id — see ADR 0002); reports `/reports/throughput` | live | `mcpclient/fulfillment_execution.go`, `restclient/clients.go` |
 | `inventory-storage` (Core) | OHS / Conformist | MCP `check_availability`, `get_bin_occupancy` (E2, exposed as the MCP tool `detect_stranded_reservation`); REST `GET /reservations?demandRef=`; reports `/reports/flow-accuracy` | live | `mcpclient/inventory_storage.go`, `usecases/stranded_reservation.go` |
 | `warehouse-planning` (Core) | OHS / Conformist, **read tools only** (its MCP server is read+write) | MCP `get_process_path_capacity` (live, daily-brief capacity outlook) | live, only when `WAREHOUSE_PLANNING_MCP_ENDPOINT` is set | `mcpclient/warehouse_planning.go`, `usecases/capacity_outlook.go`, `zerowrite/mcpclient_tools_test.go` |

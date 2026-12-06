@@ -3,7 +3,7 @@ package ports
 import "context"
 
 // WesWorkPlanningClient is the outbound port for wes-work-planning's
-// published read tools (peek_backlog_telemetry, peek_rebalance_recommendation).
+// published read tools (get_backlog_telemetry, get_rebalance_recommendation).
 // It is a Customer-side query interface over that context's Open Host
 // Service — never a Go import of wes-work-planning's own packages.
 type WesWorkPlanningClient interface {

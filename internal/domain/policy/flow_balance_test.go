@@ -44,7 +44,7 @@ func TestParseRebalanceAction(t *testing.T) {
 // shared by the Decide table below.
 func wesSignal(action policy.RebalanceAction, backlog, wip int) *policy.RebalanceSignal {
 	return &policy.RebalanceSignal{
-		Source:       "wes-work-planning.peek_rebalance_recommendation",
+		Source:       "wes-work-planning.get_rebalance_recommendation",
 		PathId:       "pick-a",
 		Action:       action,
 		BacklogDepth: backlog,
@@ -160,7 +160,7 @@ func TestDecide(t *testing.T) {
 			fe:           feSignal(0),
 			wantAction:   policy.FlowBalanceActionHold,
 			wantPartial:  true,
-			wantMissing:  []string{"wes-work-planning.peek_rebalance_recommendation"},
+			wantMissing:  []string{"wes-work-planning.get_rebalance_recommendation"},
 			wantEvidence: 2,
 		},
 		{
@@ -221,7 +221,7 @@ func TestDecide(t *testing.T) {
 			wantAction:  policy.FlowBalanceActionHold,
 			wantPartial: true,
 			wantMissing: []string{
-				"wes-work-planning.peek_rebalance_recommendation",
+				"wes-work-planning.get_rebalance_recommendation",
 				"workforce-management.get_staffing_gap",
 				"fulfillment-execution.diagnose_stuck_tasks",
 			},
@@ -284,7 +284,7 @@ func assertMissingSignals(t *testing.T, got, want []string) {
 // "every decision MUST carry its evidence trail" guardrail directly: whenever
 // a signal was supplied, its source must appear in the evidence trail.
 func TestDecide_EveryDecisionCarriesEvidenceWhenSignalsPresent(t *testing.T) {
-	wesSignal := &policy.RebalanceSignal{Source: "wes-work-planning.peek_rebalance_recommendation", PathId: "pick-a", Action: policy.RebalanceNoActionNeeded}
+	wesSignal := &policy.RebalanceSignal{Source: "wes-work-planning.get_rebalance_recommendation", PathId: "pick-a", Action: policy.RebalanceNoActionNeeded}
 	wfmSignal := &policy.StaffingSignal{Source: "workforce-management.get_staffing_gap", PathId: "pick-a"}
 	feSignal := &policy.StuckTasksSignal{Source: "fulfillment-execution.diagnose_stuck_tasks"}
 

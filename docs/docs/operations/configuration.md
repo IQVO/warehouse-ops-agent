@@ -75,7 +75,7 @@ answers `503` (`explain travel factor not configured`) and the
 
 | Variable | Default | Required | Upstream and use | Source | Chart value |
 |---|---|---|---|---|---|
-| `WES_WORK_PLANNING_MCP_ENDPOINT` | empty | needed by the daily brief and flow balance | `peek_backlog_telemetry`, `peek_rebalance_recommendation` | `internal/config/config.go` | `upstreams.wesWorkPlanning.endpoint` |
+| `WES_WORK_PLANNING_MCP_ENDPOINT` | empty | needed by the daily brief and flow balance | `get_backlog_telemetry`, `get_rebalance_recommendation` (the event-raising commands, deliberately; the reasoner uses the `peek_*` queries, ADR 0040) | `internal/config/config.go` | `upstreams.wesWorkPlanning.endpoint` |
 | `FULFILLMENT_EXECUTION_MCP_ENDPOINT` | empty | needed by the daily brief, flow balance and `detect_stranded_reservation` | `get_queue_status`, `diagnose_stuck_tasks` | `internal/config/config.go` | `upstreams.fulfillmentExecution.endpoint` |
 | `WORKFORCE_MANAGEMENT_MCP_ENDPOINT` | empty | needed by the daily brief and flow balance | `get_staffing_gap` | `internal/config/config.go` | `upstreams.workforceManagement.endpoint` |
 | `FACILITY_LAYOUT_MCP_ENDPOINT` | empty | needed by explain-travel-factor; the brief only loses site names | `list_sites`, `estimate_travel_distance` | `internal/config/config.go` | `upstreams.facilityLayout.endpoint` |

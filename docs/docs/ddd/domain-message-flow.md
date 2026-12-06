@@ -43,7 +43,7 @@ sequenceDiagram
     Host->>WOA: qry: MCP get_daily_brief
     WOA->>FL: qry: MCP list_sites
     loop each configured path target
-        WOA->>WP: qry: MCP peek_backlog_telemetry
+        WOA->>WP: qry: MCP get_backlog_telemetry
         WOA->>WM: qry: MCP get_staffing_gap
         WOA->>FE: qry: MCP get_queue_status
         WOA->>FE: qry: MCP diagnose_stuck_tasks
@@ -74,7 +74,7 @@ sequenceDiagram
     participant LP as labor-performance
     participant LLM as Anthropic Messages API
     Host->>WOA: qry: MCP get_flow_balance_exception
-    WOA->>WP: qry: MCP peek_rebalance_recommendation
+    WOA->>WP: qry: MCP get_rebalance_recommendation
     WOA->>WM: qry: MCP get_staffing_gap
     WOA->>FE: qry: MCP diagnose_stuck_tasks
     opt wes answered and pathId is bound to a task type

@@ -146,7 +146,7 @@ func assertShadowBrief(t *testing.T, r *fakeReasoner) {
 	if b.UseCase != "flow_balance_advisory" || len(b.AllowedActions) != 3 || len(b.Tools) != 1 {
 		t.Fatalf("brief %+v", b)
 	}
-	if _, ok := b.Facts["wes-work-planning.peek_rebalance_recommendation"]; !ok {
+	if _, ok := b.Facts["wes-work-planning.get_rebalance_recommendation"]; !ok {
 		t.Fatalf("facts must be keyed by source: %v", b.Facts)
 	}
 }
