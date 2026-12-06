@@ -144,6 +144,7 @@ const sidebars: SidebarsConfig = {
         'adr/0037-control-envelope-on-delegation',
         'adr/0038-shadow-sampler-and-genai-telemetry',
         'adr/0039-reasoner-evaluation-suites',
+        'adr/0040-reasoner-reads-wes-through-peek-queries',
       ],
     },
   ],

@@ -47,12 +47,7 @@ func checkReasonerAllowList(allowed map[string][]string) error {
 // so the default allow-list keeps working. It is an exception list that can
 // only shrink: TestReasonerPendingClassification_IsStillNeeded fails the
 // moment the pin shows an entry as classified (or gone), and the entry must
-// then be deleted here. The two wes-work-planning reads are additionally
-// declared ReadOnlyHint false by their producer; the AS-1 wave there must
-// correct that annotation before it can tag them L2 (ADR 0036).
-var reasonerPendingClassification = []string{
-	"wes-work-planning/get_backlog_telemetry",
-	"wes-work-planning/get_rebalance_recommendation",
-	"fulfillment-execution/get_queue_status",
-	"fulfillment-execution/diagnose_stuck_tasks",
-}
+// then be deleted here. It is empty since the pin of warehouse-docs#216: every
+// default entry is classified L1 or L2 (ADR 0040). The mechanism stays for
+// the next context the wave has not reached.
+var reasonerPendingClassification = []string{}

@@ -42,7 +42,7 @@ column); for an "optional" one the feature is off.
 
 | Upstream | Endpoint variable | Tools called (live) | Tools wired, not called | Used by | On failure |
 |---|---|---|---|---|---|
-| wes-work-planning | `WES_WORK_PLANNING_MCP_ENDPOINT` (core) | `get_backlog_telemetry`, `get_rebalance_recommendation` | none | daily brief, flow balance; LLM allow-list by default | brief: `"wes-work-planning: <error>"` in the path's `unavailable`; flow balance: `hold`, `partial: true`, missing `wes-work-planning.get_rebalance_recommendation`, no utilization overlay |
+| wes-work-planning | `WES_WORK_PLANNING_MCP_ENDPOINT` (core) | `get_backlog_telemetry`, `get_rebalance_recommendation` (deliberately the event-raising commands, ADR 0040); the LLM allow-list names `peek_backlog_telemetry`, `peek_rebalance_recommendation` instead | none | daily brief, flow balance; LLM allow-list by default | brief: `"wes-work-planning: <error>"` in the path's `unavailable`; flow balance: `hold`, `partial: true`, missing `wes-work-planning.get_rebalance_recommendation`, no utilization overlay |
 | fulfillment-execution | `FULFILLMENT_EXECUTION_MCP_ENDPOINT` (core) | `get_queue_status`, `diagnose_stuck_tasks` | none | daily brief, flow balance, `detect_stranded_reservation`; LLM allow-list by default | brief: `unavailable` entry; flow balance: partial; stranded reservation: `hold` ("expired-lease signal is unavailable") |
 | workforce-management | `WORKFORCE_MANAGEMENT_MCP_ENDPOINT` (core) | `get_staffing_gap` | none | daily brief, flow balance; LLM allow-list by default | brief: `unavailable` entry; flow balance: partial, never guesses a labor gap |
 | facility-layout | `FACILITY_LAYOUT_MCP_ENDPOINT` (core) | `list_sites`, `estimate_travel_distance` | none | daily brief (site names), explain-travel-factor | brief: empty `siteName`; explain-travel-factor: `502`, or `400` for a validation slug; `503` and no `explain_travel_factor` tool when the endpoint is empty |
@@ -107,11 +107,18 @@ facility-layout and, only when their endpoints are set (off by default), the
 two yard services dock-scheduling and yard-management (`cmd/agent/reasoner.go`,
 ADR 0032). For the yard services the allow-list is held to each upstream's
 pinned read tools: an entry naming a write tool is a startup error. The default list is
-`wes-work-planning/get_backlog_telemetry`,
-`wes-work-planning/get_rebalance_recommendation`,
+`wes-work-planning/peek_backlog_telemetry`,
+`wes-work-planning/peek_rebalance_recommendation`,
 `workforce-management/get_staffing_gap`,
 `fulfillment-execution/get_queue_status` and
-`fulfillment-execution/diagnose_stuck_tasks`. Arguments are validated
+`fulfillment-execution/diagnose_stuck_tasks`. The two wes-work-planning
+entries are that context's side-effect-free queries (L1, L2; wes ADR-0055):
+their `get_*` twins publish domain events and are L3, so the startup check
+refuses them ([ADR 0040](../adr/0040-reasoner-reads-wes-through-peek-queries.md)).
+The deterministic daily brief and flow balance deliberately keep calling
+the two `get_*` commands: wes-work-planning has no scheduler of its own, so
+this polling is what raises the events exception-management acts on, until
+wes samples itself. Arguments are validated
 against each tool's discovered schema before the call; a refused call
 never reaches the upstream.
 

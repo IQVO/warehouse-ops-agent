@@ -20,7 +20,7 @@ const (
 	feUpstream  = "fulfillment-execution"
 
 	staffingTool  = "get_staffing_gap"
-	rebalanceTool = "get_rebalance_recommendation"
+	rebalanceTool = "peek_rebalance_recommendation"
 	stuckTool     = "diagnose_stuck_tasks"
 
 	assignLaborTool  = "assign_labor"
