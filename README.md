@@ -307,8 +307,15 @@ naming a yard write tool aborts boot.
 
 Env: `ANTHROPIC_API_KEY` (required unless `off`; startup fails loudly
 otherwise), `LLM_MODEL` (default `claude-sonnet-4-5`), `LLM_TIMEOUT`
-(default `8s`), `LLM_BASE_URL` (tests/proxies). An unrecognised `LLM_MODE`
-is a startup error, never a silent `off`.
+(default `8s`), `LLM_BASE_URL` (tests/proxies),
+`LLM_SHADOW_SAMPLE_INTERVAL` (default `15m`, at least `1m`). An unrecognised
+`LLM_MODE` is a startup error, never a silent `off`.
+
+In `shadow` mode a background sampler asks flow balance for each configured
+path target plus the daily brief every `LLM_SHADOW_SAMPLE_INTERVAL`, so the
+agreement counter fills without organic traffic (`trigger="sampler"`). Every
+Anthropic call records `gen_ai.client.token.usage` and
+`gen_ai.client.operation.duration` (ADR 0038).
 
 ## Helm chart
 
