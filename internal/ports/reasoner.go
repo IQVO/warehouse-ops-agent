@@ -24,7 +24,7 @@ type Brief struct {
 	// Question is the operator-level question in plain words.
 	Question string
 	// Facts are the already-gathered signals, JSON-encodable, keyed by
-	// source (e.g. "wes-work-planning.get_rebalance_recommendation").
+	// source (e.g. "wes-work-planning.peek_rebalance_recommendation").
 	Facts map[string]any
 	// AllowedActions is the closed vocabulary the Plan may use.
 	AllowedActions []string

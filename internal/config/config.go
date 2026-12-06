@@ -441,10 +441,13 @@ const defaultCapacityOutlookHorizon = 8 * time.Hour
 const defaultSlotPlanStaleAge = 24 * time.Hour
 
 // defaultLLMToolAllowList is exactly the read surface the deterministic
-// flow-balance path consults, so shadow mode compares like with like.
+// flow-balance path consults, so shadow mode compares like with like. The
+// wes-work-planning entries are the side-effect-free peek_* queries (L1, L2),
+// never the event-publishing get_* commands (L3) the capability graph refuses
+// (ADR 0040).
 var defaultLLMToolAllowList = []string{
-	"wes-work-planning/get_backlog_telemetry",
-	"wes-work-planning/get_rebalance_recommendation",
+	"wes-work-planning/peek_backlog_telemetry",
+	"wes-work-planning/peek_rebalance_recommendation",
 	"workforce-management/get_staffing_gap",
 	"fulfillment-execution/get_queue_status",
 	"fulfillment-execution/diagnose_stuck_tasks",

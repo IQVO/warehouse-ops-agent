@@ -45,7 +45,7 @@ type Facts struct {
 	StuckTasks *StuckTasks `json:"stuckTasks"`
 }
 
-// Rebalance mirrors wes-work-planning get_rebalance_recommendation.
+// Rebalance mirrors wes-work-planning peek_rebalance_recommendation.
 type Rebalance struct {
 	PathID       string `json:"pathId"`
 	Action       string `json:"action"`

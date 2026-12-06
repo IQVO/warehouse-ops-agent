@@ -53,7 +53,7 @@ func upstreamServer(t *testing.T, toolName, description, replyJSON string) strin
 
 func TestMCPClient_WesWorkPlanningBacklogTelemetry(t *testing.T) {
 	ctx := context.Background()
-	base := upstreamServer(t, "get_backlog_telemetry",
+	base := upstreamServer(t, "peek_backlog_telemetry",
 		"backlog telemetry for a path",
 		`{"pathId":"pick-zone-a","backlogDepth":12,"wip":4,"mode":"ReleaseFed","overAlarmThreshold":true}`)
 
@@ -89,7 +89,7 @@ func TestMCPClient_ToolErrorIsTransportedAsError(t *testing.T) {
 	// An upstream that answers every call with a tool error — the wire
 	// shape every context uses for domain rejections.
 	server := mcp.NewServer(&mcp.Implementation{Name: "upstream", Version: "1.0.0"}, nil)
-	mcp.AddTool(server, &mcp.Tool{Name: "get_backlog_telemetry", Description: "d"},
+	mcp.AddTool(server, &mcp.Tool{Name: "peek_backlog_telemetry", Description: "d"},
 		func(ctx context.Context, req *mcp.CallToolRequest, in map[string]any) (*mcp.CallToolResult, map[string]any, error) {
 			return &mcp.CallToolResult{IsError: true}, nil, nil
 		})

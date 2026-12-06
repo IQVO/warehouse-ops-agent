@@ -111,4 +111,4 @@ Feature: LLM reasoner behind the policy layer
     When I request the flow-balance advisory for path "pick-zone-a"
     Then the reasoner was offered the actions "assign_labor, release_next_work, hold"
     And the reasoner was told "workforce-management.get_staffing_gap" is unavailable
-    And the reasoner was shown the fact "wes-work-planning.get_rebalance_recommendation"
+    And the reasoner was shown the fact "wes-work-planning.peek_rebalance_recommendation"

@@ -335,7 +335,7 @@ func assertDoubledFacts(t *testing.T, label string, body dailyBriefBody) {
 	if e.Kind != "flow_balance_risk" || e.Severity != "critical" {
 		t.Errorf("%s: exception kind/severity mismatch: %+v", label, e)
 	}
-	for _, upstream := range []string{"get_backlog_telemetry", "get_staffing_gap", "diagnose_stuck_tasks"} {
+	for _, upstream := range []string{"peek_backlog_telemetry", "get_staffing_gap", "diagnose_stuck_tasks"} {
 		found := false
 		for _, ev := range e.Evidence {
 			if bytes.Contains([]byte(ev), []byte(upstream)) {
@@ -420,7 +420,7 @@ func assertCalledTools(t *testing.T, d *upstreamDouble, want ...string) {
 // doubles recorded.
 func TestRun_CompositionRootBootsOverDoubledUpstreams(t *testing.T) {
 	wes := newUpstreamDouble(t, "wes-work-planning", map[string]string{
-		"get_backlog_telemetry": `{"pathId":"pick-zone-a","backlogDepth":12,"wip":4,"mode":"ReleaseFed","overAlarmThreshold":true}`,
+		"peek_backlog_telemetry": `{"pathId":"pick-zone-a","backlogDepth":12,"wip":4,"mode":"ReleaseFed","overAlarmThreshold":true}`,
 	})
 	fe := newUpstreamDouble(t, "fulfillment-execution", map[string]string{
 		"get_queue_status":     `{"processPath":"PICK","depth":7}`,
@@ -497,7 +497,7 @@ func TestRun_CompositionRootBootsOverDoubledUpstreams(t *testing.T) {
 	// With the process drained the doubles are quiescent: audit everything
 	// they ever saw on the wire.
 	assertReadOnlyWire(t, wes, fe, wfm, facility)
-	assertCalledTools(t, wes, "get_backlog_telemetry")
+	assertCalledTools(t, wes, "peek_backlog_telemetry")
 	assertCalledTools(t, fe, "get_queue_status", "diagnose_stuck_tasks")
 	assertCalledTools(t, wfm, "get_staffing_gap")
 	assertCalledTools(t, facility, "list_sites")

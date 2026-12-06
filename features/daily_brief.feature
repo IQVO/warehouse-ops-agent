@@ -40,7 +40,7 @@ Feature: Daily brief
     And the JSON field "openExceptions.0.kind" equals "flow_balance_risk"
     And the JSON field "openExceptions.0.severity" equals "warning"
     And the JSON field "openExceptions.0.pathId" equals "pick-zone-a"
-    And the JSON array "openExceptions.0.evidence" has an item containing "get_backlog_telemetry"
+    And the JSON array "openExceptions.0.evidence" has an item containing "peek_backlog_telemetry"
     And the JSON array "openExceptions.0.evidence" has an item containing "get_staffing_gap"
 
   Scenario: Three correlated signals escalate to a critical exception

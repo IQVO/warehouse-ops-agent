@@ -41,7 +41,7 @@ Feature: Flow-balance advisory (deterministic policy layer)
     And fulfillment-execution reports 0 stuck tasks
     When I request the flow-balance advisory for path "pick-zone-a"
     Then the JSON array "evidence" has 3 items
-    And the evidence cites "wes-work-planning.get_rebalance_recommendation"
+    And the evidence cites "wes-work-planning.peek_rebalance_recommendation"
     And the evidence cites "workforce-management.get_staffing_gap"
     And the evidence cites "fulfillment-execution.diagnose_stuck_tasks"
 
@@ -78,7 +78,7 @@ Feature: Flow-balance advisory (deterministic policy layer)
     Then the response status is 200
     And the recommended action is "hold" with 0 proposed heads
     And the decision is partial
-    And the JSON array "missingSignals" has the item "wes-work-planning.get_rebalance_recommendation"
+    And the JSON array "missingSignals" has the item "wes-work-planning.peek_rebalance_recommendation"
 
   Scenario: A missing staffing signal makes the agent hold rather than guess a labor gap
     Given wes-work-planning recommends "ReassignLabor" for path "pick-zone-a" with backlog depth 120 and WIP 30

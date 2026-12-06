@@ -63,7 +63,7 @@ func connectAgent(t *testing.T, deps agentmcp.Deps) *sdkmcp.ClientSession {
 
 func TestAgentMCP_DailyBriefToolOverRealWire(t *testing.T) {
 	ctx := context.Background()
-	wes := upstream(t, "get_backlog_telemetry",
+	wes := upstream(t, "peek_backlog_telemetry",
 		`{"pathId":"pick-a","backlogDepth":5,"wip":1,"mode":"ReleaseFed","overAlarmThreshold":false}`)
 	fe := upstream(t, "diagnose_stuck_tasks", `{"stuck":[]}`)
 	wfm := upstream(t, "get_labor_plan", `{"heads":2}`)

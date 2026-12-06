@@ -34,8 +34,8 @@ type trialConfig struct {
 func offeredTools() []ports.ToolSpec {
 	pathOnly := stringSchema("pathId")
 	return []ports.ToolSpec{
-		{Upstream: wesUpstream, Name: "get_backlog_telemetry", Description: "Backlog depth, WIP and arrival/completion rates for one process path.", InputSchema: pathOnly},
-		{Upstream: wesUpstream, Name: rebalanceTool, Description: "WES rebalance recommendation for one process path: NoActionNeeded, ThrottleUpstream or ReassignLabor, with backlog depth and WIP.", InputSchema: pathOnly},
+		{Upstream: wesUpstream, Name: "peek_backlog_telemetry", Description: "Backlog depth, WIP and arrival/completion rates for one process path. Read-only: publishes no event.", InputSchema: pathOnly},
+		{Upstream: wesUpstream, Name: rebalanceTool, Description: "WES rebalance recommendation for one process path: NoActionNeeded, ThrottleUpstream or ReassignLabor, with backlog depth and WIP. A proposal only: publishes no event.", InputSchema: pathOnly},
 		{Upstream: wfmUpstream, Name: staffingTool, Description: "Planned versus active heads on a process path for a building and shift, and whether the path is understaffed.", InputSchema: stringSchema("buildingId", "shiftId", "pathId")},
 		{Upstream: feUpstream, Name: "get_queue_status", Description: "Open, claimed and completed task counts for one process path.", InputSchema: stringSchema("processPath")},
 		{Upstream: feUpstream, Name: stuckTool, Description: "Tasks whose lease expired within the window, with the reason each is stuck.", InputSchema: map[string]any{

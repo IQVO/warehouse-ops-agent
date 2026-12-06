@@ -35,7 +35,7 @@ type PathTarget struct {
 	ShiftId     string
 }
 
-// BacklogFact mirrors the wes-work-planning get_backlog_telemetry facts
+// BacklogFact mirrors the wes-work-planning peek_backlog_telemetry facts
 // this policy correlates over. A nil *BacklogFact on a PathBrief means the
 // upstream call did not succeed for this path, not that the backlog is
 // empty.
@@ -151,7 +151,7 @@ func deriveExceptions(brief PathBrief) []OpenException {
 
 	if brief.Backlog != nil && brief.Backlog.OverAlarmThreshold {
 		signals++
-		evidence = append(evidence, "wes-work-planning get_backlog_telemetry: over alarm threshold "+
+		evidence = append(evidence, "wes-work-planning peek_backlog_telemetry: over alarm threshold "+
 			"(backlogDepth="+itoa(brief.Backlog.BacklogDepth)+", wip="+itoa(brief.Backlog.WIP)+")")
 	}
 	if brief.Staffing != nil && brief.Staffing.Understaffed {
