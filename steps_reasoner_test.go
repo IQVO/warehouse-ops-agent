@@ -122,9 +122,11 @@ func (w *world) theArbitrationMetricsRecorded(source, mode, agreement string) er
 		return fmt.Errorf("no arbitration was recorded")
 	}
 	got := w.metrics.records[len(w.metrics.records)-1]
-	if got.useCase != "flow_balance_advisory" || got.source != source || got.mode != mode || agreementWord(got.agree) != agreement {
-		return fmt.Errorf("expected source=%q mode=%q agreement=%q for flow_balance_advisory, got source=%q mode=%q agreement=%q for %q",
-			source, mode, agreement, got.source, got.mode, agreementWord(got.agree), got.useCase)
+	// Every scenario drives a REST request, so the trigger is always
+	// "request"; the shadow sampler's "sampler" is pinned by unit tests.
+	if got.useCase != "flow_balance_advisory" || got.source != source || got.mode != mode || got.trigger != "request" || agreementWord(got.agree) != agreement {
+		return fmt.Errorf("expected source=%q mode=%q trigger=request agreement=%q for flow_balance_advisory, got source=%q mode=%q trigger=%q agreement=%q for %q",
+			source, mode, agreement, got.source, got.mode, got.trigger, agreementWord(got.agree), got.useCase)
 	}
 	return nil
 }

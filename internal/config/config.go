@@ -335,6 +335,11 @@ type LLMConfig struct {
 	// "<upstream>/<tool>" entries the model may call. Defaults to the
 	// read tools the deterministic flow-balance path already uses.
 	ToolAllowList []string
+	// ShadowSampleInterval is LLM_SHADOW_SAMPLE_INTERVAL (Go duration,
+	// default 15m, at least 1m): how often the shadow-mode sampler
+	// (ADR 0038) evaluates flow balance per path target and the daily
+	// brief. Read in every mode; used only when Mode is shadow.
+	ShadowSampleInterval time.Duration
 }
 
 // Load reads Config from the environment. Every field defaults to an empty
@@ -420,7 +425,7 @@ func Load() (Config, error) {
 	}
 	loadNetworkFleetEndpoints(&cfg)
 	loadReportsURLs(&cfg)
-	if err = loadA2ASettings(&cfg); err != nil {
+	if err = loadValidatedSettings(&cfg); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
@@ -436,10 +441,13 @@ const defaultCapacityOutlookHorizon = 8 * time.Hour
 const defaultSlotPlanStaleAge = 24 * time.Hour
 
 // defaultLLMToolAllowList is exactly the read surface the deterministic
-// flow-balance path consults, so shadow mode compares like with like.
+// flow-balance path consults, so shadow mode compares like with like. The
+// wes-work-planning entries are the side-effect-free peek_* queries (L1, L2),
+// never the event-publishing get_* commands (L3) the capability graph refuses
+// (ADR 0040).
 var defaultLLMToolAllowList = []string{
-	"wes-work-planning/get_backlog_telemetry",
-	"wes-work-planning/get_rebalance_recommendation",
+	"wes-work-planning/peek_backlog_telemetry",
+	"wes-work-planning/peek_rebalance_recommendation",
 	"workforce-management/get_staffing_gap",
 	"fulfillment-execution/get_queue_status",
 	"fulfillment-execution/diagnose_stuck_tasks",

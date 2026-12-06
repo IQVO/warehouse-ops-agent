@@ -9,6 +9,14 @@ import (
 // WesWorkPlanning implements ports.WesWorkPlanningClient by calling
 // wes-work-planning's published get_backlog_telemetry and
 // get_rebalance_recommendation MCP tools.
+//
+// Deliberately the event-raising commands (L3, wes ADR-0037), not their
+// side-effect-free peek_* twins: wes-work-planning has no scheduler of its
+// own, so this deterministic polling is what raises BacklogThresholdBreached,
+// PathThrottled and LaborReassignmentFlagged, which exception-management opens
+// exceptions from. It stays until wes-work-planning samples itself. The LLM
+// reasoner never calls these: its allow-list names the peek_* queries
+// (ADR 0040).
 type WesWorkPlanning struct {
 	session *Session
 }

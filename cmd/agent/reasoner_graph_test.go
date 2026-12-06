@@ -58,11 +58,17 @@ func defaultAllowed(t *testing.T) map[string][]string {
 }
 
 func TestReasoner_AllowListEntryOutsideTheCapabilityGraphIsAStartupError(t *testing.T) {
+	// No route of the pin is unclassified any more (warehouse-docs#216), so
+	// the unclassified-without-exception rule is pinned on a synthetic graph
+	// in internal/domain/capabilitygraph instead. The two wes-work-planning
+	// get_* commands publish domain events (L3): the reasoner reads them only
+	// through their peek_* queries (ADR 0040).
 	cases := map[string]struct{ entry, reason string }{
-		"unknown tool":  {"inventory-storage/no_such_tool", "no route in the capability graph"},
-		"write tool":    {"workforce-management/assign_labor", "requires human confirmation"},
-		"unclassified":  {"inventory-storage/get_container", "not a listed exception"},
-		"unknown agent": {"no-such-agent/get_thing", "no route in the capability graph"},
+		"unknown tool":               {"inventory-storage/no_such_tool", "no route in the capability graph"},
+		"write tool":                 {"workforce-management/assign_labor", "requires human confirmation"},
+		"event-publishing telemetry": {"wes-work-planning/get_backlog_telemetry", "requires human confirmation (L3)"},
+		"event-publishing rebalance": {"wes-work-planning/get_rebalance_recommendation", "requires human confirmation (L3)"},
+		"unknown agent":              {"no-such-agent/get_thing", "no route in the capability graph"},
 	}
 	for name, c := range cases {
 		cfg := shadowConfig([]string{"workforce-management/get_staffing_gap", c.entry})

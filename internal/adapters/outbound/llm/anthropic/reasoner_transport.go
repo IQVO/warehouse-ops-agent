@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/cenkalti/backoff/v4"
 	gobreaker "github.com/sony/gobreaker/v2"
@@ -35,9 +36,11 @@ func (r *Reasoner) call(ctx context.Context, req apiRequest) (*apiResponse, erro
 	callCtx, cancel := resilience.CallTimeout(ctx, maxCallTimeout)
 	defer cancel()
 
+	started := time.Now()
 	resp, err := r.breaker.Execute(func() (*apiResponse, error) {
 		return r.retryingRequest(callCtx, req)
 	})
+	r.recordGenAI(ctx, started, resp, err)
 	if err != nil {
 		if isBreakerRejection(err) {
 			return nil, fmt.Errorf("anthropic: circuit breaker open for %s: %w", circuitBreakerDependencyName, err)

@@ -97,6 +97,7 @@ data:
   LLM_MODEL: {{ .Values.llm.model | quote }}
   {{- end }}
   LLM_TIMEOUT: {{ .Values.llm.timeout | quote }}
+  LLM_SHADOW_SAMPLE_INTERVAL: {{ .Values.llm.shadowSampleInterval | quote }}
   {{- if .Values.llm.toolAllowList }}
   LLM_TOOL_ALLOWLIST: {{ join "," .Values.llm.toolAllowList | quote }}
   {{- end }}

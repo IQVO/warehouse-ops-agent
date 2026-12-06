@@ -43,11 +43,15 @@ default), pointing at
 
 | Instrument | Type | Unit | Attributes | When it is recorded | Source |
 |---|---|---|---|---|---|
-| `ops_agent.llm.arbitrations` | Int64Counter | `{arbitration}` | `use.case` (today only `flow_balance_advisory`), `mode` (`shadow` or `on`), `source` (`deterministic`, `llm`, `fallback`) | once per flow-balance decision that went through the reasoner | `internal/adapters/outbound/telemetry/arbitration_metrics.go` |
-| `ops_agent.llm.agreement` | Int64Counter | `{agreement}` | `use.case`, `mode`, `agree` (bool) | only when the model returned a valid plan; `agree` is `true` when its action equals the deterministic one | same file |
+| `ops_agent.llm.arbitrations` | Int64Counter | `{arbitration}` | `use.case` (today only `flow_balance_advisory`), `mode` (`shadow` or `on`), `source` (`deterministic`, `llm`, `fallback`), `trigger` (`request` or `sampler`, ADR 0038) | once per flow-balance decision that went through the reasoner | `internal/adapters/outbound/telemetry/arbitration_metrics.go` |
+| `ops_agent.llm.agreement` | Int64Counter | `{agreement}` | `use.case`, `mode`, `agree` (bool), `trigger` | only when the model returned a valid plan; `agree` is `true` when its action equals the deterministic one | same file |
+| `ops_agent.llm.shadow_samples` | Int64Counter | `{sample}` | `kind` (`flow_balance`, `daily_brief`), `outcome` (`ok`, `error`) | once per shadow-sampler sample, `LLM_MODE=shadow` only (ADR 0038) | `internal/adapters/outbound/telemetry/shadow_sample_metrics.go` |
+| `gen_ai.client.token.usage` | Float64Histogram | `{token}` | `gen_ai.operation.name` (`chat`), `gen_ai.provider.name` (`anthropic`), `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.token.type` (`input`, `output`) | once per type per successful Anthropic Messages API call, from the response `usage` object (ADR 0038) | `internal/adapters/outbound/telemetry/genai_metrics.go` |
+| `gen_ai.client.operation.duration` | Float64Histogram | `s` | the same without `gen_ai.token.type`, plus `error.type` (`timeout`, `http_4xx`, `http_5xx`, `breaker_open`, `transport`) on failure | once per Anthropic Messages API call, retries included | same file |
 | `circuit_breaker.state` | Int64Gauge | `{state}` | `dependency` (today only `anthropic-llm`) | on every breaker state change: `0` closed, `1` half-open, `2` open | `internal/adapters/outbound/telemetry/circuit_breaker_metrics.go` |
 
-All three are registered by `wireReasoner` (`cmd/agent/reasoner.go`), and
+All of them are registered by `wireReasoner` (`cmd/agent/reasoner.go`) or
+the shadow sampler wiring (`cmd/agent/shadow_sampler.go`, `shadow` only), and
 only when `LLM_MODE` is `shadow` or `on`. With the default `off` none of
 them exists. The breaker gauge has no data point until the first state
 change, so "no series" means "closed since startup", not "unknown".
@@ -71,6 +75,19 @@ agreement ratio:
 sum(rate(ops_agent_llm_agreement_total{use_case="flow_balance_advisory", agree="true"}[1h]))
 /
 sum(rate(ops_agent_llm_agreement_total{use_case="flow_balance_advisory"}[1h]))
+```
+
+In `shadow` mode most of those samples come from the shadow sampler
+([ADR 0038](../adr/0038-shadow-sampler-and-genai-telemetry.md)); add
+`trigger="request"` to both halves to read organic traffic alone. Token
+spend by model and the call latency come from the GenAI histograms
+(Prometheus: `gen_ai_client_token_usage_*` and
+`gen_ai_client_operation_duration_seconds_*`, with `.` in label names turned
+into `_`):
+
+```promql
+sum by (gen_ai_request_model, gen_ai_token_type) (rate(gen_ai_client_token_usage_sum[1h]))
+histogram_quantile(0.95, sum by (le) (rate(gen_ai_client_operation_duration_seconds_bucket[15m])))
 ```
 
 ### Instruments from libraries
@@ -105,7 +122,7 @@ only in logs.
 |---|---|---|---|
 | the chi route pattern, e.g. `/daily-brief`, `/flow-balance/{pathId}`, `/mcp` | server | otelchi's standard HTTP attributes | `otelchi.Middleware` with `WithChiRoutes` (`router.go`) |
 | `mcp.tool <name>`, e.g. `mcp.tool get_daily_brief` | internal | `mcp.tool.name`; status `Error` with the message when the tool fails | `addTool` in `internal/adapters/inbound/mcp/tools.go` |
-| `llm.tool_call` | internal | `llm.tool_call.upstream`, `llm.tool_call.tool`; status `Error` on a refusal or a failed call | `executeToolCall` in `internal/adapters/outbound/llm/anthropic/reasoner.go` |
+| `llm.tool_call` | internal | `llm.tool_call.upstream`, `llm.tool_call.tool`; status `Error` on a refusal or a failed call | `executeToolCall` in `internal/adapters/outbound/llm/anthropic/reasoner_tool_calls.go`; a never-offered tool (no upstream attribute, the model-supplied name sanitized and cut at 64 characters) in `refuseUnknownTool`, `plan_screen.go` ([ADR 0039](../adr/0039-reasoner-evaluation-suites.md)) |
 | `HTTP GET`, `HTTP POST`, `HTTP DELETE` (otelhttp's default name) | client | otelhttp's standard HTTP client attributes (method, URL, server address, status code) | every outbound call: the MCP clients, the console-bff REST clients, the Prometheus and Loki readers and the Anthropic reasoner, all built by `httpclient.New` in `internal/adapters/outbound/httpclient/httpclient.go` |
 
 Outbound calls are instrumented. Every outbound `http.Client` comes from
