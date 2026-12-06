@@ -176,6 +176,12 @@ jobs:
           go-version-file: go.mod
       - name: Agent MCP tool-selection evals (recording wire stubs)
         run: go test ./internal/adapters/outbound/mcpclient/... -race -run '^TestAgentEval' -v
+      # ADR 0039: the deterministic prompt-injection / hostile-model suite. A
+      # scripted hostile Messages API drives the real reasoner, tool invoker
+      # and flow-balance use case against recording MCP stubs; no network, no
+      # model. The nightly real-model run is model-evals.yml, never a PR gate.
+      - name: Prompt-injection / hostile-model suite (scripted model, recording stubs)
+        run: go test ./evals/... -race -count=1 -run '^TestInjection' -v
 
   # CLASSIFICATION: INTEGRATION TESTING (real Streamable HTTP wire, no DB in this service)
   integration:

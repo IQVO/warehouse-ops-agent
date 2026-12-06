@@ -246,6 +246,7 @@ func (r *Reasoner) Reason(ctx context.Context, brief ports.Brief) (ports.Plan, e
 	defer cancel()
 
 	tools, lookup := r.tools(brief)
+	system := systemPrompt(brief)
 	messages := []apiMessage{{Role: roleUser, Content: []apiContent{{Type: "text", Text: userPrompt(brief)}}}}
 	plan := ports.Plan{Model: r.cfg.Model}
 
@@ -253,7 +254,7 @@ func (r *Reasoner) Reason(ctx context.Context, brief ports.Brief) (ports.Plan, e
 		resp, err := r.call(ctx, apiRequest{
 			Model:     r.cfg.Model,
 			MaxTokens: defaultMaxTokens,
-			System:    systemPrompt(brief),
+			System:    system,
 			Tools:     tools,
 			Messages:  messages,
 		})
@@ -270,7 +271,9 @@ func (r *Reasoner) Reason(ctx context.Context, brief ports.Brief) (ports.Plan, e
 			return plan, err
 		}
 		if submitted {
-			return plan, nil
+			// ADR 0039: a rationale echoing the system prompt or a planted
+			// instruction is refused; the caller falls back.
+			return plan, screenRationale(plan.Rationale, system)
 		}
 		if len(results) == 0 {
 			// The model answered in prose instead of submitting a plan.
@@ -303,9 +306,10 @@ func (r *Reasoner) processAssistantTurn(ctx context.Context, resp *apiResponse, 
 		}
 		spec, ok := lookup[c.Name]
 		if !ok {
-			// A tool we never offered: refuse, tell the model, keep going.
-			results = append(results, apiContent{Type: contentToolResult, ToolUseID: c.ID, Content: "unknown tool", IsError: true})
-			plan.ToolCalls = append(plan.ToolCalls, ports.ToolCall{Tool: c.Name, Outcome: "refused: unknown tool"})
+			// A tool we never offered: refuse, record, tell the model, keep going.
+			result, call := r.refuseUnknownTool(ctx, c)
+			results = append(results, result)
+			plan.ToolCalls = append(plan.ToolCalls, call)
 			continue
 		}
 		result, call := r.executeToolCall(ctx, c, spec)
