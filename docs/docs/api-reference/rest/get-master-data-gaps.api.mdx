@@ -1,0 +1,71 @@
+---
+id: get-master-data-gaps
+title: "Product-master gap report (ADR 0020)."
+description: "Product-master products that are unclassified or whose declared and measured dimensions disagree (ADR 0020). An unknown kind or a cursor product-master rejects is a 400, product-master unreachable is a 502, and an unwired use case (PRODUCT_MASTER_MCP_ENDPOINT unset) is a 503."
+sidebar_label: "Product-master gap report (ADR 0020)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Product-master gap report (ADR 0020)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/master-data-gaps"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Product-master products that are unclassified or whose declared and measured dimensions disagree (ADR 0020). An unknown kind or a cursor product-master rejects is a 400, product-master unreachable is a 502, and an unwired use case (PRODUCT_MASTER_MCP_ENDPOINT unset) is a 503.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-master-data-gaps.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-master-data-gaps.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-master-data-gaps.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -8,23 +8,26 @@ description: Every HTTP route the warehouse-ops-agent router registers, with its
 # HTTP routes
 
 This page lists every route that `internal/adapters/inbound/http/router.go`
-registers (lines 114–134). The repo has no `apis/openapi.yaml`, so no API
-reference is generated. This page and the shorter
-[API surface](../api-surface.md) summary are the only description of the
-REST contract. If they disagree with the router, the router is correct.
+registers. The machine-readable contract is `apis/openapi.yaml`
+(Spectral-linted in CI's `api-lint` job); the REST reference generated from
+it sits next to this page in the sidebar (*REST reference (generated)*), and
+CI's `docs-api-drift` job fails when that generated reference is stale. This
+page and the shorter [API surface](../api-surface.md) summary add the prose
+the spec does not carry (upstream fan-out, degradation). If any of them
+disagrees with the router, the router is correct.
 
 ## Conventions shared by every route
 
 | Topic | Behaviour (source) |
 |---|---|
 | Listener | One `net/http` server on `AGENT_ADDR` (default `:8095`) serves every REST route and the MCP endpoint (`cmd/agent/main.go`, `serveAgent`). In the Helm chart the Service listens on port 80 and forwards to the container's `http` port 8095. |
-| Edge | warehouse-infra exposes the agent through Kong at `http://localhost:8000/api/warehouse-ops-agent`. Kong strips the prefix (`konghq.com/strip-path: "true"`, warehouse-infra `terraform/ops-agent.tf`), so `/api/warehouse-ops-agent/daily-brief` reaches the router as `/daily-brief`. |
-| Methods | Every REST route is `GET` except the four opt-in act-slice routes, which are `POST` (two pairs: [ADR 0027](../adr/0027-act-slice-human-confirmed-work-release.md) and [ADR 0029](../adr/0029-labor-reallocation-act-slice.md)). `/mcp` accepts every method (chi `Handle`), because Streamable HTTP uses `POST` for messages and `GET` for the event stream. |
+| Edge | warehouse-infra exposes the agent through Kong at `http://localhost:8000/api/warehouse-ops-agent` (Gateway API `HTTPRoute`, rendered by the chart from `gatewayApi` in warehouse-infra's `helm-values/warehouse-ops-agent.yaml`). Kong strips the prefix (`stripPath: true`, a `URLRewrite` filter), so `/api/warehouse-ops-agent/daily-brief` reaches the router as `/daily-brief`. A second route, `warehouse-ops-agent-act`, carries `/api/warehouse-ops-agent/act` and `/api/warehouse-ops-agent/labor-reallocation` with a GET/OPTIONS-only CORS plugin (chart `httproute-act.yaml`). |
+| Methods | Every REST route is `GET` except the six opt-in act-slice routes, which are `POST` (three pairs: [ADR 0027](../adr/0027-act-slice-human-confirmed-work-release.md), [ADR 0029](../adr/0029-labor-reallocation-act-slice.md) and [ADR 0035](../adr/0035-yard-and-dock-slice.md)). `/mcp` accepts every method (chi `Handle`), because Streamable HTTP uses `POST` for messages and `GET` for the event stream. |
 | Authentication | None. REST and MCP are unauthenticated fleet-wide ([ADR 0006](../adr/0006-fleet-wide-auth-removal.md)). |
 | CORS | `go-chi/cors`. Allowed origins come from `CORS_ALLOWED_ORIGINS` (comma-separated, default `http://localhost:5173`). Allowed methods `GET` and `OPTIONS` — deliberately *not* `POST`, so a browser fails the preflight for the act-slice routes. Behind Kong the gateway's own CORS plugin answers the preflight instead, so the chart gives `/act` a dedicated route with a `GET`/`OPTIONS`-only plugin (the rest of the agent, including `POST /mcp`, keeps the all-methods plugin). Allowed headers `Content-Type` and `Authorization`. No credentials, preflight cached for 300 s (`corsMiddleware`). |
 | Middleware order | `middleware.RequestID`, `otelchi.Middleware` (one server span per request, named after the chi route pattern), `otelchimetric.NewServerRequestDuration`, `otelchimetric.NewServerActiveRequests`, `RequestLogger`, `middleware.Recoverer`, CORS. `/mcp` goes through the same chain ([ADR 0010](../adr/0010-standard-metrics-convention.md)). |
 | Body | JSON with `Content-Type: application/json` (`writeJSON`). |
-| Errors | A flat `{"error": "<message>"}` object. It is not an RFC 7807 problem document, and there is no `type` slug to match on. |
+| Errors | An RFC 9457 `application/problem+json` document (`type`, `title`, `status`, `detail`, `instance`; `problem.go`). `detail` is caller-safe: a handler-authored sentence, or a fixed sentence plus the upstream's ADR 0018 slug; upstream free text never reaches a response body. Per-route `{"error": ...}` examples below predate that change: the status codes are still right, the body shape is the problem document. |
 | Optional capabilities | A route whose use case is not wired returns `503` with an `error` message instead of panicking. Five routes depend on an optional upstream: `/master-data-gaps` (product-master), `/inbound-outlook` (inbound-receiving) and the three `/transfer-watch/*` routes (network-inventory-planning). |
 | Upstream failures | Most use cases degrade instead of failing: a missing signal becomes `null`, an `unavailable` entry or a conservative `hold`. A `502` is returned only where the code says so (see each route). |
 
@@ -45,11 +48,43 @@ REST contract. If they disagree with the router, the router is correct.
 | `GET /transfer-watch/stuck` | `TransferWatch.StuckTransfers` | network-inventory-planning over MCP | 200, 400, 502, 503 |
 | `GET /transfer-watch/transfers/{id}` | `TransferWatch.TransferStatus` | network-inventory-planning over MCP | 200, 400, 404, 502, 503 |
 | `GET /transfer-watch/imbalance` | `TransferWatch.NetworkImbalance` | network-inventory-planning over MCP | 200, 400, 502, 503 |
+| `GET /yard-dock-brief` | `YardDockBrief.Execute` | dock-scheduling and yard-management over MCP (reads only) | 200, 400, 502, 503 |
 | `POST /act/release-next-work/proposals` | `ReleaseWork.Propose` | the flow-balance policy (reads only); **writes nothing** | 200, 400, 409, 413, 415, 502, 503 |
-| `POST /act/release-next-work/approvals` | `ReleaseWork.Approve` | **wes-work-planning over A2A** (`release_next_work`) — this agent's only write | 200, 400, 404, 409, 410, 413, 415, 502, 503 |
+| `POST /act/release-next-work/approvals` | `ReleaseWork.Approve` | **wes-work-planning over A2A** (`release_next_work`) — the first of this agent's two writes | 200, 400, 404, 409, 410, 413, 415, 502, 503 |
+| `POST /labor-reallocation/proposals` | `LaborReallocation.Propose` | workforce-management `get_staffing_gap` over MCP (reads only); **writes nothing** | 200, 400, 409, 413, 415, 502, 503 |
+| `POST /labor-reallocation/proposals/{proposalId}/approvals` | `LaborReallocation.Approve` | **workforce-management over A2A** (`assign_labor`) — this agent's second write | 200, 400, 404, 409, 410, 413, 415, 502, 503 |
+| `POST /labor-reallocation/proposals/{proposalId}/approve` | `LaborReallocation.Approve` | **DEPRECATED** alias of the row above ([ADR 0031](../adr/0031-approvals-route-replaces-the-approve-verb.md)): keyless, `Deprecation`/`Sunset` headers, sunset 2027-02-10 | as above, minus the key `400`/`409` |
+| `POST /yard-dock/reschedule/proposals` | `AppointmentReschedule.Propose` | dock-scheduling `list_at_risk_appointments`, `get_dock_calendar`, `get_door_availability` over MCP (reads only); **writes nothing** | 200, 400, 409, 413, 415, 502, 503 |
+| `POST /yard-dock/reschedule/proposals/{proposalId}/approvals` | `AppointmentReschedule.Approve` | **dock-scheduling over A2A** (`book_or_reschedule_appointment`, `operation=reschedule`) — this agent's third write | 200, 400, 404, 409, 410, 413, 415, 502, 503 |
 | `/mcp` (any method) | this agent's own MCP server | see [MCP tools](../mcp/tools.md) | MCP protocol |
 
 `Recoverer` turns a panic into a `500` on any route.
+
+### Idempotency-Key on every POST
+
+Every act POST above (not the deprecated alias) takes an `Idempotency-Key`
+header ([ADR 0030](../adr/0030-act-slice-idempotency-key-store.md), fleet REST
+guideline section 2): a client-generated value (a UUID) per logical submit,
+reused on retry. A missing header is `400` `idempotency-key-required`; a value
+that is not 1-128 printable ASCII characters starting and ending with a
+visible character is `400` `idempotency-key-invalid`. A retry with the same key,
+method, path and body gets the stored answer back, byte for byte, with
+`Idempotency-Replayed: true`, and nothing runs again; the same key with
+another request is `409` `idempotency-key-reused`. Which answers are kept for
+24 hours is per problem type, its replay class ([ADR
+0033](../adr/0033-act-problem-types-have-a-replay-class.md)): every success,
+and a refusal that either depends on the request alone (`FINAL`: an invalid
+body or token, an expired or already-used token) or that the act committed
+before refusing (`OUTCOME`: the approvals' peer refusals after the
+confirmation token was consumed). A refusal that only reflects state that can
+change (`RETRYABLE`: the policy does not currently recommend, the evidence is
+incomplete, the target is not understaffed, no candidate can move) is NOT
+kept: the key is released and a retry — same key and body, or a new key —
+executes again; a different body under a released key is a NEW request, not
+`409 idempotency-key-reused`. A `5xx` is never kept, so its retry runs again
+(an approval retry then answers `409 token already used`, never a second
+delegation). The store is in this one process (the chart keeps
+`replicaCount: 1`).
 
 ```mermaid
 flowchart LR
@@ -124,6 +159,8 @@ for both the liveness and the readiness probe. There is no `/readyz` route.
 | once, optional | slotting-optimization `list_slot_plans` | `state = "Approved"`, pages of 500 (at most 10) | `slotPlanWatch` (ADR 0024) |
 | per approved plan past the threshold, optional | slotting-optimization `get_slot_plan` | `plan_id` | the plan's execution counters in `slotPlanWatch.stale[]` |
 | once, optional | order-management `get_promise_health` | `from` = start of today, `to` = now, no `pathId` | `promiseHealth` (ADR 0024) |
+| once, optional | pick-face-replenishment `list_replenishments` | `state = "Requested"`, pages of 500 (at most 10) | `wesEdgeWatch.replenishment` (ADR 0034) |
+| once per lifecycle state, optional | task-interleaving `list_hints` | `state = Active/Consumed/Expired/Superseded`, pages of 500 (at most 10) | `wesEdgeWatch.interleaving` (ADR 0034) |
 
 **Status:** always `200`. A failed call adds an entry such as
 `"wes-work-planning: <error>"` to that path's `unavailable` list and leaves
@@ -186,6 +223,18 @@ time. It does not skip the path.
     "repromiseRate": 0.04,
     "promiseToCutoffGapSeconds": 5400,
     "unavailable": ["only when order-management could not be read"]
+  },
+  "wesEdgeWatch": {
+    "replenishment": {
+      "total": 3,
+      "open": [{"priority": "urgent", "count": 2}, {"priority": "normal", "count": 1}],
+      "oldest": {"requestId": "req-1", "siteId": "WH1", "sku": "SKU-1", "priority": "urgent", "requestedAt": "2026-11-27T06:00:00Z", "ageSeconds": 108000},
+      "unavailable": ["only when pick-face-replenishment could not be read"]
+    },
+    "interleaving": {
+      "counts": [{"state": "Active", "count": 2}, {"state": "Consumed", "count": 1}, {"state": "Expired", "count": 0}, {"state": "Superseded", "count": 0}],
+      "unavailable": ["only when task-interleaving could not be read"]
+    }
   }
 }
 ```
@@ -220,6 +269,22 @@ present only when `ORDER_MANAGEMENT_MCP_ENDPOINT` is set) carries
 order-management's `get_promise_health` KPIs over `[from, to)` = today so
 far, exactly as the tool returned them (the tool has no site dimension);
 `unavailable` means unknown, not healthy.
+
+`wesEdgeWatch` ([ADR 0034](../adr/0034-wes-edge-watch-pick-face-replenishment-and-task-interleaving.md),
+present only when `PICK_FACE_REPLENISHMENT_MCP_ENDPOINT` or
+`TASK_INTERLEAVING_MCP_ENDPOINT` is set) has two independently fail-open
+halves. `replenishment` (pick-face-replenishment, when its endpoint is
+set) counts the open (`state = "Requested"`) replenishment requests by
+`priority` — a free string the upstream publishes, ordered largest count
+first — with `total` and the `oldest` pending one (`requestId`, `siteId`,
+`sku`, `priority`, `requestedAt`, `ageSeconds`); a request whose
+`requested_at` broke the contract is dropped and named on `unavailable`.
+`interleaving` (task-interleaving, when its endpoint is set) carries the
+hint `counts` by lifecycle state, `Active` first; a zero count is a fact
+("no active hints"), while a state whose scan failed is absent and named
+on `unavailable`. The 10-page scan bound says so on `unavailable` (the
+counts are then a lower bound); a non-empty `unavailable` means that half
+is incomplete, never "all clear".
 
 ## Flow-balance exception — `GET /flow-balance/{pathId}`
 
@@ -543,9 +608,9 @@ validation slug.
 The only write this agent performs ([ADR 0027](../adr/0027-act-slice-human-confirmed-work-release.md)),
 and only after an explicit two-call human confirmation. **Opt-in:** both routes
 answer `503` until `WES_WORK_PLANNING_A2A_URL` is set. REST only — there is no
-MCP tool for either, by design. Both require `Content-Type: application/json`
-(anything else is `415`), an 8 KiB body at most (`413`), and reject unknown
-fields and trailing data (`400`).
+MCP tool for either, by design. Both require an `Idempotency-Key` (see
+above), `Content-Type: application/json` (anything else is `415`), an 8 KiB
+body at most (`413`), and reject unknown fields and trailing data (`400`).
 
 ### `POST /act/release-next-work/proposals`
 
@@ -605,6 +670,18 @@ The release itself is a delegation, not a data write: planning keeps every
 release decision, and the authoritative fact still comes back as the
 `WorkReleased` CloudEvent on Kafka.
 
+**Verified behaviour of the `404` (code, not spec).** `404` is real. The
+router maps `ports.ErrUnknownWorkPlanningPath` to `404` in `writeActErrorFor`
+(`internal/adapters/inbound/http/act_release_work.go`); the A2A client raises it
+when wes-work-planning answers an in-band problem with status 404
+(`mapProblem` in `internal/adapters/outbound/a2a/client.go`), and the router
+test `TestApproveStatusMapping` pins `unknown path is 404`
+(`act_release_work_test.go`). It is the only `404` this route returns: a
+missing, forged or unknown token is `400`, and an unwired act slice is `503`. **Spec gap:** `apis/openapi.yaml` declares
+`400, 409, 410, 413, 415, 502, 503` for `postReleaseApproval` but no `404`, while the sibling `POST /labor-reallocation/proposals/{proposalId}/approvals`
+declares it. The spec lags the code here; it is out of scope for a docs change,
+so it is reported rather than edited.
+
 ## Labor reallocation — `POST /labor-reallocation/*`
 
 The second and last write this agent performs ([ADR 0029](../adr/0029-labor-reallocation-act-slice.md)),
@@ -612,9 +689,9 @@ again only after an explicit two-call human confirmation. **Opt-in:** both
 routes answer `503` until `WORKFORCE_MANAGEMENT_A2A_URL` is set (and
 `WORKFORCE_MANAGEMENT_MCP_ENDPOINT`, for the staffing reads). REST only — the
 read side is the separate, token-less MCP tool `labor_reallocation_outlook`.
-Both routes share the act-slice transport rules: `Content-Type:
-application/json` (else `415`), an 8 KiB body at most (`413`), unknown fields
-and trailing data rejected (`400`), GET/OPTIONS-only CORS.
+Both routes share the act-slice transport rules: an `Idempotency-Key`,
+`Content-Type: application/json` (else `415`), an 8 KiB body at most (`413`),
+unknown fields and trailing data rejected (`400`), GET/OPTIONS-only CORS.
 
 ### `POST /labor-reallocation/proposals`
 
@@ -654,7 +731,7 @@ token: `400` invalid input (blank or over-long ids, no or more than 20
 candidates); `409` the target is not understaffed, or no offered associate can
 move; `502` the target reading failed (an unknown path surfaces here).
 
-### `POST /labor-reallocation/proposals/{proposalId}/approve`
+### `POST /labor-reallocation/proposals/{proposalId}/approvals`
 
 Body `{"token": "...", "approvedBy": "supervisor-1"}`. `approvedBy` is required
 (non-blank, no control characters, at most 128 characters). Verifies the token,
@@ -679,6 +756,82 @@ with `{associateId, pathId, proposalId, approvedBy, agentId:
 Nothing is persisted here. The authoritative fact is the `LaborAssigned`
 CloudEvent workforce-management publishes, carrying `initiated_by`
 (`via: "a2a"`, `proposal_id`, `approved_by`, `agent_id`).
+
+### `POST /labor-reallocation/proposals/{proposalId}/approve` (deprecated)
+
+The verb route this one replaced ([ADR 0031](../adr/0031-approvals-route-replaces-the-approve-verb.md)).
+It still answers exactly as before (same body, same statuses, no
+`Idempotency-Key`), and every answer, errors included, carries:
+
+```http
+Deprecation: @1794268800
+Sunset: Wed, 10 Feb 2027 00:00:00 GMT
+Link: <approvals>; rel="successor-version"
+```
+
+It may stop answering after the Sunset date. It is not in `apis/openapi.yaml`.
+Move to `.../approvals` and send an `Idempotency-Key`.
+
+
+## Yard and dock — `GET /yard-dock-brief` and `POST /yard-dock/reschedule/*`
+
+The yard-and-dock slice ([ADR 0035](../adr/0035-yard-and-dock-slice.md)).
+`GET /yard-dock-brief?siteId=WH1` is the read side; the two `POST` routes are
+the third and last write this agent performs, again only after an explicit
+two-call human confirmation. REST only for the write: the read side of the
+proposal is the separate, token-less MCP tool `propose_reschedule_appointment`.
+
+### `GET /yard-dock-brief?siteId=`
+
+The brief of one site: `atRiskAppointments` (dock-scheduling
+`list_at_risk_appointments`, with the door and the trailers of the yard board
+involved), `dwellOutliers` (yard-management `get_yard_dwell_report` rows and
+the board's trailers past the site's own `get_yard_policy` dwell threshold for
+their kind; a kind with no declared threshold is never judged) and
+`blockedMoves` (open `list_moves` of trailers the board shows on hold). Ranking
+is deterministic and ends on the id; every item carries `sources` (the tool
+and the ids it came from). Each section is `{omitted?, complete, ...items}`:
+`omitted` says why a section could not be produced and is NOT "nothing to
+report"; `complete=false` means the per-request page bound (5 pages of 100) was
+reached. `400` no or invalid `siteId`; `502` every read failed; `503` neither
+`DOCK_SCHEDULING_MCP_ENDPOINT` nor `YARD_MANAGEMENT_MCP_ENDPOINT` is set.
+
+### `POST /yard-dock/reschedule/proposals`
+
+Body `{"siteId": "WH1", "appointmentId": "appt-..."}`; `appointmentId` is
+optional (omit it to take the top-ranked at-risk appointment that has a valid
+slot). **Opt-in:** `503` until `DOCK_SCHEDULING_A2A_URL` is set (and
+`DOCK_SCHEDULING_MCP_ENDPOINT`, for the dock reads). Writes nothing: it answers
+the chosen `appointment` (id, door, window, `version`, cause), the
+`proposedSlot` on the SAME door (the earliest slot of the appointment's own
+length, not before now, its original start or the carrier's ETA, on the site's
+slot grid, inside the door's free windows), `reasonCodes`, the verbatim
+readings it rests on, the next read-only check, the appointments passed over
+with the reason, and a `proposalId` (`ydp-...`), `token` and `expiresAt`. The
+token binds the appointment, the door, the window AND the version read. `409`
+nothing at risk, the named appointment is not at risk, or no at-risk
+appointment has a free slot; `400` bad input; `502` a dock read failed.
+
+### `POST /yard-dock/reschedule/proposals/{proposalId}/approvals`
+
+Body `{"token": "...", "approvedBy": "planner-1"}`. Verifies the token, checks it
+belongs to the `proposalId` in the path, consumes it (**at most once**) and
+delegates ONE reschedule to dock-scheduling's `book_or_reschedule_appointment`
+skill with `{operation: "reschedule", appointmentId, doorCode, windowStart,
+windowEnd, expectedVersion, idempotencyKey, proposalId, approvedBy, agentId:
+"warehouse-ops-agent"}`; the idempotency key is derived from the proposal id.
+
+| Status | Meaning |
+|---|---|
+| `400` | token missing, malformed, forged or of another kind; the token belongs to another proposal; `approvedBy` missing or invalid; or dock-scheduling refused the arguments |
+| `404` | dock-scheduling does not know the appointment or the door |
+| `409` | token already used; the appointment changed since it was proposed (the `expectedVersion` guard); or dock-scheduling refused on a domain rule |
+| `410` | token expired (`APPROVAL_TTL`, default 5 min) — propose again |
+| `502` | the dock-scheduling agent is unreachable or answered off-contract. The outcome is unknown and the token is spent: check dock-scheduling, then propose again |
+
+Nothing is persisted here. dock-scheduling stamps the change as agent-initiated
+on its side; this agent's audit trail is its log line, the A2A span and the
+`proposalId` / `approvedBy` it passes.
 
 ## MCP endpoint — `/mcp`
 

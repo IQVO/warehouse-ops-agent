@@ -70,6 +70,37 @@ grep -q 'SELLER_INBOUND_MCP_ENDPOINT' <<<"$set_seller_endpoint" || fail "upstrea
 grep -q 'value: "http://seller-inbound-mcp.warehouse-systems.svc.cluster.local:8090/mcp"' <<<"$set_seller_endpoint" ||
   fail "upstreams.sellerInbound.endpoint does not reach the Deployment as SELLER_INBOUND_MCP_ENDPOINT verbatim"
 
+# The two yard upstreams (ADR 0032) are ALWAYS rendered in both the
+# Deployment and the ConfigMap, EMPTY by default (the yard is OFF: no client
+# is built), and a set value reaches the Deployment verbatim.
+for env_name in DOCK_SCHEDULING_MCP_ENDPOINT YARD_MANAGEMENT_MCP_ENDPOINT; do
+  grep -A1 "name: $env_name" <<<"$deployment" | grep -q 'value: ""' || fail "$env_name is not rendered empty (yard off) in the Deployment by default"
+  grep -q "$env_name: \"\"" <<<"$configmap_default" || fail "$env_name is not rendered empty (yard off) in the ConfigMap by default"
+done
+set_yard_endpoints="$(helm template "$release" "$chart_dir" \
+  --set-string 'upstreams.dockScheduling.endpoint=http://dock-scheduling-mcp.warehouse-systems.svc.cluster.local:8090/mcp' \
+  --set-string 'upstreams.yardManagement.endpoint=http://yard-management-mcp.warehouse-systems.svc.cluster.local:8090/mcp' \
+  --show-only templates/deployment.yaml)"
+grep -q 'value: "http://dock-scheduling-mcp.warehouse-systems.svc.cluster.local:8090/mcp"' <<<"$set_yard_endpoints" ||
+  fail "upstreams.dockScheduling.endpoint does not reach the Deployment as DOCK_SCHEDULING_MCP_ENDPOINT verbatim"
+grep -q 'value: "http://yard-management-mcp.warehouse-systems.svc.cluster.local:8090/mcp"' <<<"$set_yard_endpoints" ||
+  fail "upstreams.yardManagement.endpoint does not reach the Deployment as YARD_MANAGEMENT_MCP_ENDPOINT verbatim"
+
+# DOCK_SCHEDULING_A2A_URL (ADR 0035, the yard-and-dock act slice) is ALWAYS
+# rendered in both the Deployment and the ConfigMap from
+# upstreams.dockScheduling.a2aEndpoint; empty = the reschedule act is off (the
+# shadow stage), a set value reaches both verbatim, and it never leaks into the
+# MCP endpoint.
+grep -q 'name: DOCK_SCHEDULING_A2A_URL' <<<"$deployment" || fail "DOCK_SCHEDULING_A2A_URL is not always rendered into the Deployment"
+grep -A1 'name: DOCK_SCHEDULING_A2A_URL' <<<"$deployment" | grep -q 'value: ""' || fail "DOCK_SCHEDULING_A2A_URL is not empty (reschedule act off) by default"
+grep -q 'DOCK_SCHEDULING_A2A_URL: ""' <<<"$configmap_default" || fail "DOCK_SCHEDULING_A2A_URL is not always rendered into the ConfigMap"
+dock_a2a_url='http://dock-scheduling-a2a.warehouse-systems.svc.cluster.local:8093/'
+set_dock_a2a="$(helm template "$release" "$chart_dir" --set-string "upstreams.dockScheduling.a2aEndpoint=$dock_a2a_url" --show-only templates/deployment.yaml)"
+grep -A1 'name: DOCK_SCHEDULING_A2A_URL' <<<"$set_dock_a2a" | grep -q "value: \"$dock_a2a_url\"" || fail "upstreams.dockScheduling.a2aEndpoint does not reach the Deployment as DOCK_SCHEDULING_A2A_URL verbatim"
+set_dock_a2a_cm="$(helm template "$release" "$chart_dir" --set-string "upstreams.dockScheduling.a2aEndpoint=$dock_a2a_url" --show-only templates/configmap.yaml)"
+grep -q "DOCK_SCHEDULING_A2A_URL: \"$dock_a2a_url\"" <<<"$set_dock_a2a_cm" || fail "upstreams.dockScheduling.a2aEndpoint does not reach the ConfigMap as DOCK_SCHEDULING_A2A_URL verbatim"
+grep -A1 'name: DOCK_SCHEDULING_MCP_ENDPOINT' <<<"$set_dock_a2a" | grep -q 'value: ""' || fail "dockScheduling.a2aEndpoint leaked into DOCK_SCHEDULING_MCP_ENDPOINT"
+
 # WORKFORCE_MANAGEMENT_A2A_URL (ADR 0029, the labor-reallocation act slice) is
 # ALWAYS rendered in both the Deployment and the ConfigMap from
 # upstreams.workforceManagement.a2aEndpoint; empty = the feature is off, and a
@@ -85,7 +116,7 @@ grep -q "WORKFORCE_MANAGEMENT_A2A_URL: \"$a2a_url\"" <<<"$set_a2a_cm" || fail "u
 # The A2A endpoint is not the MCP endpoint: setting one never sets the other.
 grep -A1 'name: WORKFORCE_MANAGEMENT_MCP_ENDPOINT' <<<"$set_a2a" | grep -q 'value: ""' || fail "a2aEndpoint leaked into WORKFORCE_MANAGEMENT_MCP_ENDPOINT"
 
-# The act slices (ADR 0027, ADR 0029) are the only write routes. Behind Kong it gets its OWN
+# The act slices (ADR 0027, ADR 0029, ADR 0035) are the only write routes. Behind Kong it gets its OWN
 # route with a GET/OPTIONS-only cors plugin, so a browser's preflight for POST
 # is refused at the edge, while the main route's cors plugin (all methods)
 # stays for /mcp. Rendered only when the Gateway API route AND cors are on.
@@ -104,7 +135,12 @@ grep -q 'prometheus' <<<"$act_route" || fail "the act route lost the prometheus 
 # CORS (a second rule on the same route, so the same plugin list).
 grep -q 'value: /api/warehouse-ops-agent/labor-reallocation$' <<<"$act_route" || fail "the act route does not match <host path>/labor-reallocation"
 grep -q 'replacePrefixMatch: /labor-reallocation$' <<<"$act_route" || fail "the act route does not rewrite the stripped prefix back to /labor-reallocation"
-[ "$(grep -c 'type: PathPrefix' <<<"$act_route")" = "2" ] || fail "the act route must carry exactly the /act and /labor-reallocation rules"
+# ADR 0035: the yard-dock write routes get the same read-only edge CORS.
+grep -q 'value: /api/warehouse-ops-agent/yard-dock$' <<<"$act_route" || fail "the act route does not match <host path>/yard-dock"
+grep -q 'replacePrefixMatch: /yard-dock$' <<<"$act_route" || fail "the act route does not rewrite the stripped prefix back to /yard-dock"
+[ "$(grep -c 'type: PathPrefix' <<<"$act_route")" = "3" ] || fail "the act route must carry exactly the /act, /labor-reallocation and /yard-dock rules"
+grep -q 'yard-dock' <<<"$(helm template "$release" "$chart_dir" "${edge_args[@]}" --show-only templates/httproute.yaml)" &&
+  fail "the MAIN route mentions /yard-dock — it must stay on the act route with the read-only cors plugin"
 grep -q 'labor-reallocation' <<<"$(helm template "$release" "$chart_dir" "${edge_args[@]}" --show-only templates/httproute.yaml)" &&
   fail "the MAIN route mentions /labor-reallocation — it must stay on the act route with the read-only cors plugin"
 

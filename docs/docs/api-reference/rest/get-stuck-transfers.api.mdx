@@ -1,0 +1,71 @@
+---
+id: get-stuck-transfers
+title: "Stuck network transfers (ADR 0019)."
+description: "Network transfers stuck longer than olderThanMinutes (ADR 0019). olderThanMinutes is required and must be positive: the agent never picks a staleness threshold on the operator behalf."
+sidebar_label: "Stuck network transfers (ADR 0019)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Stuck network transfers (ADR 0019)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/transfer-watch/stuck"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Network transfers stuck longer than olderThanMinutes (ADR 0019). olderThanMinutes is required and must be positive: the agent never picks a staleness threshold on the operator behalf.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-stuck-transfers.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-stuck-transfers.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-stuck-transfers.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

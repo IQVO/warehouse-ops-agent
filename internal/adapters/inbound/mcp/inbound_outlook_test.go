@@ -83,6 +83,7 @@ func TestServer_GetInboundOutlook_OverTheWire(t *testing.T) {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	if out["generatedAt"] != "2026-10-08T12:00:00Z" || out["appointmentsUntil"] != "2026-10-09T12:00:00Z" || out["staleAfterSeconds"] != float64(3600) {
 		t.Fatalf("echoed inputs: %v", out)
 	}
@@ -119,6 +120,7 @@ func TestServer_GetInboundOutlook_UnsetAgeOmitsTheStaleSectionWithAReason(t *tes
 		t.Fatalf("call tool: %v %+v", err, res)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	stale := out["staleReceipts"].(map[string]any)
 	if msg, _ := stale["omitted"].(string); msg == "" {
 		t.Errorf("an unset age must say why the section is omitted: %v", stale)

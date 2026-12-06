@@ -12,13 +12,18 @@ info:
   title: warehouse-ops-agent REST console
   version: 1.0.0
   summary: Read-only operational console API plus the human-gated act slice.
+  contact:
+    name: warehouse-ops-agent maintainers
+    url: https://github.com/IQVO/warehouse-ops-agent
   description: >
-    Thirteen GET routes (health, daily brief, flow-balance, travel-factor
+    Fourteen GET routes (health, daily brief, flow-balance, travel-factor
     explanation, the console-bff order-lifecycle and WMS/WES dashboards,
-    runtime signals, master-data gaps, inbound outlook, transfer watch)
-    and the two ADR 0027 POST routes of the act slice. Optional
-    capabilities that the composition root has not wired answer 503 with
-    problem type not-configured rather than panicking.
+    runtime signals, master-data gaps, inbound outlook, transfer watch,
+    yard-dock brief) and the six POST routes of the three human-gated act
+    slices (ADR 0027, ADR 0029, ADR 0035). Every POST takes an Idempotency-Key (ADR 0030, fleet REST
+    guideline section 2). Optional capabilities that the composition root
+    has not wired answer 503 with problem type not-configured rather than
+    panicking.
 servers:
   - url: http://localhost:8080
     description: Local console (port follows PORT).
@@ -33,6 +38,10 @@ paths:
     get:
       tags: [health]
       summary: Liveness probe.
+      operationId: getHealthz
+      description: >
+        Liveness probe: answers 200 with status ok while the process is
+        serving. It checks no upstream.
       responses:
         "200":
           description: The agent is up.
@@ -49,6 +58,10 @@ paths:
     get:
       tags: [briefs]
       summary: The shift-start operational brief.
+      operationId: getDailyBrief
+      description: >
+        Assembles the shift-start operational brief from the MCP read
+        tools of the wired upstream contexts.
       responses:
         "200":
           description: The assembled brief.
@@ -60,6 +73,12 @@ paths:
     get:
       tags: [briefs]
       summary: Correlated staffing/flow advisory for one process path.
+      operationId: getFlowBalanceException
+      description: >
+        Correlates the workforce-management staffing gap for the building
+        and shift with the flow on one process path and returns the
+        advisory decision. buildingId and shiftId are required; an unwired
+        flow-balance advisory answers 503 not-configured.
       parameters:
         - $ref: "#/components/parameters/PathId"
         - name: buildingId
@@ -85,6 +104,7 @@ paths:
     get:
       tags: [briefs]
       summary: Explain the travel distance factor between two locations.
+      operationId: getExplainTravelFactor
       description: >
         facility-layout rejection of a malformed code is a 400 (the
         caller's input); any other upstream failure is a 502, never
@@ -118,6 +138,13 @@ paths:
     get:
       tags: [console]
       summary: Order lifecycle read model for the console shell.
+      operationId: getOrderLifecycle
+      description: >
+        Order lifecycle read model for the console shell. An order order-
+        management does not know is a 404; any other upstream failure
+        degrades that one stage to null in a 200 response (partial-
+        tolerant, ADR 0002), so there is no 502 branch. An unwired use
+        case answers 503.
       parameters:
         - name: id
           in: path
@@ -138,6 +165,11 @@ paths:
     get:
       tags: [console]
       summary: WMS chart dashboard (order funnel, flow accuracy, catalog growth).
+      operationId: getWMSDashboard
+      description: >
+        WMS chart dashboard for the window from..to (defaults to the
+        trailing 24 hours): order funnel, flow accuracy and catalog
+        growth. Each section carries its own availability.
       parameters:
         - name: from
           in: query
@@ -162,6 +194,11 @@ paths:
     get:
       tags: [console]
       summary: WES chart dashboard (queue status, stuck tasks, station standards, labor).
+      operationId: getWESDashboard
+      description: >
+        WES chart dashboard for the window from..to (defaults to the
+        trailing 24 hours): queue status, stuck tasks, station standards
+        and labor. Each section carries its own availability.
       parameters:
         - name: from
           in: query
@@ -184,6 +221,11 @@ paths:
     get:
       tags: [briefs]
       summary: Phase 5 runtime-feedback signals.
+      operationId: getRuntimeSignals
+      description: >
+        Phase 5 runtime-feedback signals. An unwired runtime-signals use
+        case answers 503 not-configured, the same convention as every
+        optional route.
       responses:
         "200":
           description: The runtime signals view.
@@ -196,6 +238,13 @@ paths:
     get:
       tags: [network]
       summary: Product-master gap report (ADR 0020).
+      operationId: getMasterDataGaps
+      description: >
+        Product-master products that are unclassified or whose declared
+        and measured dimensions disagree (ADR 0020). An unknown kind or a
+        cursor product-master rejects is a 400, product-master unreachable
+        is a 502, and an unwired use case (PRODUCT_MASTER_MCP_ENDPOINT
+        unset) is a 503.
       parameters:
         - name: kind
           in: query
@@ -221,6 +270,14 @@ paths:
     get:
       tags: [network]
       summary: Inbound-receiving outlook (ADR 0021).
+      operationId: getInboundOutlook
+      description: >
+        The dock side near-term picture read from inbound-receiving (ADR
+        0021): ASNs awaiting arrival, appointments in the next 24 hours,
+        open receipts older than INBOUND_STALE_RECEIPT_AGE and receipts
+        closed with discrepancies today. Takes no parameters; each section
+        carries its own omitted reason and complete flag. Every section
+        unreachable is a 502; an unwired use case is a 503.
       responses:
         "200":
           description: The inbound outlook; each section carries its own reason.
@@ -230,10 +287,47 @@ paths:
                 $ref: "#/components/schemas/GenericJSON"
         "502": { $ref: "#/components/responses/UpstreamUnavailable" }
         "503": { $ref: "#/components/responses/NotConfigured" }
+  /yard-dock-brief:
+    get:
+      tags: [network]
+      summary: Yard-and-dock brief of one site (ADR 0035).
+      operationId: getYardDockBrief
+      parameters:
+        - name: siteId
+          in: query
+          required: true
+          schema: { type: string }
+          description: The site code (the facility-layout siteCode, e.g. WH1).
+      description: >
+        The ranked read-side brief of one site, correlated from
+        dock-scheduling (list_at_risk_appointments) and yard-management
+        (get_yard_board, get_yard_policy, get_yard_dwell_report, list_moves):
+        appointments at risk with the door and the trailers involved, dwell
+        outliers against the site's own declared thresholds, and holds that
+        block an open move. Ranking is deterministic and every item carries
+        the source tool and ids. Each section carries its own omitted reason
+        and complete flag; every read unreachable is a 502; neither
+        DOCK_SCHEDULING_MCP_ENDPOINT nor YARD_MANAGEMENT_MCP_ENDPOINT set is
+        a 503.
+      responses:
+        "200":
+          description: The yard-and-dock brief; each section carries its own reason.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericJSON"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "502": { $ref: "#/components/responses/UpstreamUnavailable" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
   /transfer-watch/stuck:
     get:
       tags: [network]
       summary: Stuck network transfers (ADR 0019).
+      operationId: getStuckTransfers
+      description: >
+        Network transfers stuck longer than olderThanMinutes (ADR 0019).
+        olderThanMinutes is required and must be positive: the agent never
+        picks a staleness threshold on the operator behalf.
       parameters:
         - name: olderThanMinutes
           in: query
@@ -263,6 +357,10 @@ paths:
     get:
       tags: [network]
       summary: One transfer's status.
+      operationId: getTransferStatus
+      description: >
+        Status of one network transfer, read from network-inventory-
+        planning (ADR 0019).
       parameters:
         - name: id
           in: path
@@ -283,6 +381,10 @@ paths:
     get:
       tags: [network]
       summary: Network inventory imbalance view.
+      operationId: getNetworkImbalance
+      description: >
+        Network inventory imbalance view, read from network-inventory-
+        planning (ADR 0019).
       responses:
         "200":
           description: The imbalance view.
@@ -298,11 +400,14 @@ paths:
     post:
       tags: [act]
       summary: Propose the release of the next work unit (ADR 0027).
+      operationId: postReleaseProposal
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       description: >
         The human-gated act slice: returns a confirmation token the
         operator must present to /approvals. This route — and its sibling
         approval route — is one of the two write surfaces of this agent
-        (the other is /labor-reallocation, ADR 0029).
+        (the others are /labor-reallocation, ADR 0029, and /yard-dock, ADR 0035).
       requestBody:
         required: true
         content:
@@ -317,6 +422,9 @@ paths:
       responses:
         "200":
           description: The proposal with its confirmation token and expiry.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -331,6 +439,14 @@ paths:
     post:
       tags: [act]
       summary: Confirm and execute a proposal with its token (ADR 0027).
+      operationId: postReleaseApproval
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      description: >
+        Second step of the human-gated release act slice (ADR 0027): the
+        operator presents the confirmation token returned by /proposals
+        and the agent executes that one release. An expired token is a
+        410; an unknown work-planning path or assignment id is a 404.
       requestBody:
         required: true
         content:
@@ -343,11 +459,15 @@ paths:
       responses:
         "200":
           description: The executed release.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/GenericJSON"
         "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "410": { $ref: "#/components/responses/Gone" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
@@ -358,11 +478,14 @@ paths:
     post:
       tags: [act]
       summary: Propose labor reallocation moves (ADR 0029).
+      operationId: postReallocationProposal
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
       description: >
         Second human-gated act slice. Ranks at most three moves of the
         caller-supplied candidates onto an understaffed path and returns one
         confirmation token per move. Nothing is executed until the matching
-        approve route is called with that token.
+        approvals route is called with that token.
       requestBody:
         required: true
         content:
@@ -385,6 +508,9 @@ paths:
       responses:
         "200":
           description: The ranked proposals, each with its token and expiry.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -395,15 +521,27 @@ paths:
         "415": { $ref: "#/components/responses/UnsupportedMediaType" }
         "502": { $ref: "#/components/responses/UpstreamUnavailable" }
         "503": { $ref: "#/components/responses/NotConfigured" }
-  /labor-reallocation/proposals/{proposalId}/approve:
+  /labor-reallocation/proposals/{proposalId}/approvals:
     post:
       tags: [act]
-      summary: Approve one move and delegate assign_labor (ADR 0029).
+      summary: Approve one move and delegate assign_labor (ADR 0029, ADR 0031).
+      operationId: postReallocationApproval
+      description: >
+        Second step of the labor-reallocation act slice (ADR 0029):
+        records an approval of one proposed move with its confirmation
+        token and approver, and delegates the assignment to
+        workforce-management assign_labor. An expired token is a 410.
+        This route replaces POST .../{proposalId}/approve (ADR 0031): the
+        old verb route is not part of this contract; it still answers,
+        keyless and unchanged, with the headers Deprecation, Sunset
+        (Wed, 10 Feb 2027 00:00:00 GMT) and Link rel="successor-version"
+        until that date.
       parameters:
         - name: proposalId
           in: path
           required: true
           schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
         required: true
         content:
@@ -417,6 +555,99 @@ paths:
       responses:
         "200":
           description: The executed assignment.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericJSON"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "410": { $ref: "#/components/responses/Gone" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "502": { $ref: "#/components/responses/UpstreamUnavailable" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+  /yard-dock/reschedule/proposals:
+    post:
+      tags: [act]
+      summary: Propose rescheduling one at-risk dock appointment (ADR 0035).
+      operationId: postRescheduleProposal
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      description: >
+        Third human-gated act slice. Chooses ONE at-risk appointment (the
+        top-ranked one with a valid slot, or the named appointmentId) and the
+        next valid slot on its own door, from dock-scheduling's reads only,
+        and returns it with one confirmation token bound to that exact change
+        (appointment, door, window and the version read). Nothing is executed
+        until the approvals route is called with that token. The same
+        proposal, without a token, is the propose_reschedule_appointment MCP
+        tool (the shadow stage).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [siteId]
+              properties:
+                siteId: { type: string }
+                appointmentId: { type: string }
+      responses:
+        "200":
+          description: The proposed change with its proposal id, token and expiry.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenericJSON"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "502": { $ref: "#/components/responses/UpstreamUnavailable" }
+        "503": { $ref: "#/components/responses/NotConfigured" }
+  /yard-dock/reschedule/proposals/{proposalId}/approvals:
+    post:
+      tags: [act]
+      summary: Approve the reschedule and delegate it to dock-scheduling (ADR 0035).
+      operationId: postRescheduleApproval
+      description: >
+        Second step of the yard-and-dock act slice (ADR 0035): records an
+        approval of the proposed change with its confirmation token and
+        approver, and delegates ONE reschedule to dock-scheduling's
+        book_or_reschedule_appointment skill (operation=reschedule) over A2A,
+        with the proposal id, the approver and an idempotency key derived from
+        the proposal id. dock-scheduling keeps every invariant and refuses a
+        change made since the proposal (409 appointment-changed). An expired
+        token is a 410.
+      parameters:
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, approvedBy]
+              properties:
+                token: { type: string }
+                approvedBy: { type: string }
+      responses:
+        "200":
+          description: The executed reschedule.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
           content:
             application/json:
               schema:
@@ -437,9 +668,63 @@ components:
       required: true
       schema: { type: string }
       description: Canonical process-path id.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: >-
+        Client-generated key (e.g. a UUID v4) that makes a retried act
+        request safe (ADR 0030). Required on every POST: the key store is
+        wired in every runtime mode, and a request without the header is a
+        400 idempotency-key-required. Reuse the SAME key for retries of one
+        logical submit (same body): the first answer is stored for 24 hours
+        and replayed byte for byte with Idempotency-Replayed: true, without
+        running the act again, whenever that answer is final for the
+        request — a success; a refusal of the request itself (400, 410,
+        413, 415, and the 409 that the confirmation token was already
+        used); and, because an approval spends its single-use token before
+        it delegates, a peer refusal that arrived after that spend (409 no
+        pending work to release, 409 the move was rejected on a domain
+        rule, 409 the appointment changed since it was proposed, 404 the
+        path, the assignment or the appointment is unknown): these are
+        replayed under the same key, never re-sent with a new one. A
+        refusal that only reflects the peers' state at the time — 409 the
+        release is not currently recommended, 409 evidence incomplete,
+        409 the target path is not understaffed, 409 no reallocation move,
+        409 no at-risk appointment or no valid slot —
+        stores nothing and releases the key (ADR 0033): retry the SAME key
+        once the state changed; a different body under a released key is a
+        new request, not a conflict. Use a NEW key for each new submit.
+        Reusing a key with a different method, path or body is a 409
+        idempotency-key-reused. A key that is not 1-128
+        printable ASCII characters starting and ending with a visible
+        character is a 400 idempotency-key-invalid. The pattern describes
+        the header as sent on the wire: the key, optionally followed by
+        spaces or tabs, which are HTTP optional whitespace that the HTTP
+        stack drops before the service reads the value (RFC 9110 section
+        5.5), so they are never part of the key. A 5xx answer is never
+        stored, so its retry runs again; the single-use confirmation token
+        still allows at most one delegation (ADR 0027).
+      schema:
+        type: string
+        minLength: 1
+        pattern: '^[!-~]([ -~]{0,126}[!-~])?[ \t]*$'
+      example: 3f1d6a4e-9c0b-4a39-8f0f-5b2d1c7e9a10
+  headers:
+    IdempotencyReplayed:
+      description: >-
+        "true" when this answer is the stored answer of an earlier request
+        with the same Idempotency-Key, method, path and body; absent on a
+        first execution.
+      schema:
+        type: string
+        enum: ["true"]
   responses:
     BadRequest:
-      description: The request itself is invalid (missing/invalid parameters).
+      description: >-
+        The request itself is invalid (missing/invalid parameters or body),
+        or, on a POST, the Idempotency-Key header is missing
+        (idempotency-key-required) or malformed (idempotency-key-invalid).
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -449,7 +734,17 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
     Conflict:
-      description: The act slice's precondition failed (already used, no pending work).
+      description: >-
+        The act slice's precondition failed, or the Idempotency-Key was
+        already used with a different request (problem type
+        idempotency-key-reused). Which refusals are stored and replayed
+        under the same key (ADR 0033): the token was already used (FINAL),
+        and the peer refusals that arrived after the approval's token was
+        spent (no pending work, the move was rejected on a domain rule —
+        OUTCOME). The peer-state refusals — policy does not currently
+        recommend, evidence incomplete, the target path is not
+        understaffed, no reallocation move — are RETRYABLE: nothing is
+        stored, the key is released and the same key retries.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }

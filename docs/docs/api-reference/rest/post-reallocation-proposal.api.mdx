@@ -1,0 +1,71 @@
+---
+id: post-reallocation-proposal
+title: "Propose labor reallocation moves (ADR 0029)."
+description: "Second human-gated act slice. Ranks at most three moves of the caller-supplied candidates onto an understaffed path and returns one confirmation token per move. Nothing is executed until the matching approvals route is called with that token."
+sidebar_label: "Propose labor reallocation moves (ADR 0029)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Propose labor reallocation moves (ADR 0029)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/labor-reallocation/proposals"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Second human-gated act slice. Ranks at most three moves of the caller-supplied candidates onto an understaffed path and returns one confirmation token per move. Nothing is executed until the matching approvals route is called with that token.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-reallocation-proposal.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-reallocation-proposal.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-reallocation-proposal.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -166,6 +166,16 @@ type Config struct {
 	TaskInterleaving      UpstreamConfig
 	PickFaceReplenishment UpstreamConfig
 
+	// DockScheduling and YardManagement are the two yard services' MCP
+	// servers (DOCK_SCHEDULING_MCP_ENDPOINT, YARD_MANAGEMENT_MCP_ENDPOINT,
+	// ADR 0032). Each server also publishes write tools; this agent's
+	// clients wrap only the read ones. Wired but not consumed by any use
+	// case yet; an empty endpoint (the default) means "not configured" and
+	// no client is built (fail-open, ADR 0023), so the yard is OFF until an
+	// operator sets the value.
+	DockScheduling UpstreamConfig
+	YardManagement UpstreamConfig
+
 	// SlotPlanStaleAge is the approval age past which an Approved slot
 	// plan with unexecuted moves is flagged in the daily brief's
 	// slot-plan section (SLOT_PLAN_STALE_AGE, a Go duration; default
@@ -279,6 +289,18 @@ type Config struct {
 	// WORKFORCE_MANAGEMENT_MCP_ENDPOINT (the staffing reads behind the
 	// proposals).
 	WorkforceManagementA2AURL string
+
+	// DockSchedulingA2AURL is DOCK_SCHEDULING_A2A_URL, the base URL of the
+	// dock-scheduling A2A agent the yard-and-dock act slice (ADR 0035, act
+	// slice #3) delegates book_or_reschedule_appointment
+	// (operation=reschedule) to. Empty (the default) turns the act off: both
+	// /yard-dock/reschedule routes answer 503 and no write adapter is built;
+	// the read side (the brief, the token-less reschedule proposal) still
+	// works from the MCP endpoints, which is the shadow stage. A malformed
+	// value is a startup error, never silently dropped. Setting it also
+	// requires DOCK_SCHEDULING_MCP_ENDPOINT (the dock reads behind the
+	// proposals).
+	DockSchedulingA2AURL string
 }
 
 // ActConfig configures the act slice (ADR 0027): the one human-confirmed

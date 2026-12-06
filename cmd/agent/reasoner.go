@@ -23,7 +23,10 @@ import (
 //
 // Fail-fast rules (startup errors, never silent degradation):
 //   - an unrecognized LLM_MODE;
-//   - a non-off mode without ANTHROPIC_API_KEY.
+//   - a non-off mode without ANTHROPIC_API_KEY;
+//   - an allow-list entry the pinned read sets refuse (ADR 0032) or the
+//     pinned capability graph refuses: a tool the fleet catalogue does not
+//     know, or one that needs a human or envelope confirmation (ADR 0036).
 //
 // Off mode returns without touching the use case, so the pre-ADR wiring
 // is byte-for-byte unchanged.
@@ -40,15 +43,7 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 		return fmt.Errorf("LLM_MODE=%s requires ANTHROPIC_API_KEY", mode)
 	}
 
-	// Sessions keyed by the upstream names the allow-list uses. Unset
-	// endpoints are dropped by NewToolInvoker.
-	sessions := map[string]*mcpclient.Session{
-		"wes-work-planning":     mcpclient.New(mcpclient.Config{Name: "wes-work-planning", Endpoint: cfg.WesWorkPlanning.Endpoint}),
-		"fulfillment-execution": mcpclient.New(mcpclient.Config{Name: "fulfillment-execution", Endpoint: cfg.FulfillmentExecution.Endpoint}),
-		"workforce-management":  mcpclient.New(mcpclient.Config{Name: "workforce-management", Endpoint: cfg.WorkforceManagement.Endpoint}),
-		"inventory-storage":     mcpclient.New(mcpclient.Config{Name: "inventory-storage", Endpoint: cfg.InventoryStorage.Endpoint}),
-		"facility-layout":       mcpclient.New(mcpclient.Config{Name: "facility-layout", Endpoint: cfg.FacilityLayout.Endpoint}),
-	}
+	sessions := reasonerSessions(cfg)
 	allowed := map[string][]string{}
 	for _, entry := range cfg.LLM.ToolAllowList {
 		upstream, tool, ok := strings.Cut(entry, "/")
@@ -56,6 +51,9 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 			return fmt.Errorf("LLM_TOOL_ALLOWLIST entry %q is not <upstream>/<tool>", entry)
 		}
 		allowed[upstream] = append(allowed[upstream], tool)
+	}
+	if err := checkReasonerAllowList(allowed); err != nil {
+		return err
 	}
 	invoker := mcpclient.NewToolInvoker(sessions, allowed)
 
@@ -66,7 +64,7 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 	// failed registration is logged and the reasoner still gets a nil
 	// recorder (resilience.RecordStateChange's documented no-op) rather
 	// than blocking startup over an observability nicety.
-	breakerMetrics, err := telemetry.NewCircuitBreakerMetrics()
+	breakerMetrics, err := telemetry.SharedCircuitBreakerMetrics()
 	if err != nil {
 		logger.Warn("llm reasoner: circuit breaker metrics unavailable", "error", err.Error())
 	}

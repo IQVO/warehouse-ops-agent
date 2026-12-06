@@ -21,7 +21,7 @@ of the fleet, added in different phases and never merged into one:
    daily-brief, flow-balance-exception, explain-travel-factor and
    stranded-reservation use cases read each context's published MCP Open
    Host Service, synchronously, at request time. Clients exist for
-   twenty-six contexts: the five original ones plus `labor-performance` (consumed by
+   twenty-eight contexts: the five original ones plus `labor-performance` (consumed by
    the [ADR 0008](../adr/0008-labor-utilization-advisory-correlation.md)
    utilization overlay), `order-management` and `process-path-management`
    (wired, not yet consumed by any use case), and `warehouse-planning`
@@ -33,7 +33,7 @@ of the fleet, added in different phases and never merged into one:
    read+write server (eight tools); `list_products` feeds the master-data gaps
    report, the other five read tools are unwired and the two pack-level write
    tools are never called; deployed and switched on
-   in the kind cluster), `inbound-receiving`
+   in the k3s cluster), `inbound-receiving`
    ([ADR 0021](../adr/0021-inbound-receiving-mcp-client-and-inbound-outlook.md):
    read-only server; `list_asns`, `list_appointments` and `list_receipts` feed
    the inbound outlook, the other four read tools are wired but unconsumed;
@@ -154,6 +154,8 @@ context.
 | `vendor-connectivity` (retail network) | OHS / Conformist (read-only server; contract pinned to its published registry golden, ADR 0025) | MCP `get_vendor`, `get_vendor_node`, `list_vendor_nodes`, `get_purchase_order`, `poll_purchase_orders`, `get_inbound_shipment`, `poll_inbound_shipments`, `get_transaction`, `get_node_scorecard` (all nine read tools wired; no use case consumes them yet) | wired, only when `VENDOR_CONNECTIVITY_MCP_ENDPOINT` is set | `mcpclient/vendor_connectivity.go`, `mcpclient/testdata/vendor_connectivity_tools.golden.json` |
 | `task-interleaving` (Supporting) | OHS / Conformist (read-only server; contract pinned to its published registry golden, ADR 0025) | MCP `get_hint`, `get_site_policy`, `get_station`, `list_hints` (all four read tools wired; no use case consumes them yet) | wired, only when `TASK_INTERLEAVING_MCP_ENDPOINT` is set | `mcpclient/task_interleaving.go`, `mcpclient/testdata/task_interleaving_tools.golden.json` |
 | `pick-face-replenishment` (Supporting) | OHS / Conformist (read-only server; contract pinned to its published registry golden, ADR 0025) | MCP `get_policy`, `list_policies`, `get_replenishment`, `list_replenishments`, `list_pick_faces` (all five read tools wired; no use case consumes them yet) | wired, only when `PICK_FACE_REPLENISHMENT_MCP_ENDPOINT` is set | `mcpclient/pick_face_replenishment.go`, `mcpclient/testdata/pick_face_replenishment_tools.golden.json` |
+| `dock-scheduling` (WMS, yard) | OHS / Conformist (the server also publishes 7 L3 write tools; this client wraps only the 7 L1 read tools, contract pinned to its published registry golden, ADR 0032) | MCP `list_appointments`, `get_appointment`, `get_door_availability`, `get_dock_calendar`, `list_carriers`, `get_carrier`, `list_at_risk_appointments` (all seven read tools wired; no use case consumes them yet) | wired, only when `DOCK_SCHEDULING_MCP_ENDPOINT` is set | `mcpclient/dock_scheduling.go`, `mcpclient/testdata/dock_scheduling_tools.golden.json` |
+| `yard-management` (WMS, yard) | OHS / Conformist (the server also publishes 11 L3 write tools; this client wraps only the 10 L1 read tools, contract pinned to its published registry golden, ADR 0032) | MCP `get_yard_board`, `list_trailers`, `get_trailer`, `list_moves`, `list_visits`, `get_visit`, `get_yard_policy`, `get_yard_dwell_report`, `get_inspection`, `list_trailer_inspections` (all ten read tools wired; no use case consumes them yet) | wired, only when `YARD_MANAGEMENT_MCP_ENDPOINT` is set | `mcpclient/yard_management.go`, `mcpclient/testdata/yard_management_tools.golden.json` |
 | `process-path-management` (Generic) | none | client REMOVED (ADR 0024, gap A9): catalogue configuration is not an ops signal | deliberately absent | no client in `internal/adapters/outbound` |
 | `network-fulfillment` (Supporting) | Separate Ways | none | deliberately absent | no client in `internal/adapters/outbound` |
 | Prometheus / Loki | Conformist (not a bounded context) | HTTP `/api/v1/query`, `/loki/api/v1/query_range` | live | `telemetry/prometheus_reader.go`, `logs/loki_reader.go` |
@@ -162,7 +164,7 @@ context.
 | Downstream | Pattern | Technology | Status | Evidence |
 |---|---|---|---|---|
 | `warehouse-console` | Customer/Supplier (this agent is the BFF supplier; DTOs hand-kept in sync with the console's types) | REST `/console/orders/{id}/lifecycle`, `/console/reports/wms`, `/console/reports/wes`, plus `/daily-brief` | live | `inbound/http/router.go` |
-| Agentic / LLM hosts | OHS / Published Language (MCP tool schemas) | MCP `/mcp`: up to 10 read-only tools (7 registered in `tools.go`, of which `find_master_data_gaps` and `get_inbound_outlook` only when their upstream is configured; 3 transfer-watch tools in `transfer_watch.go` only when network-inventory-planning is configured) | live | `inbound/mcp/tools.go`, `inbound/mcp/transfer_watch.go` |
+| Agentic / LLM hosts | OHS / Published Language (MCP tool schemas) | MCP `/mcp`: up to 13 read-only tools (10 registered in `tools.go`: `get_daily_brief` and `list_open_exceptions` always, the other eight only when their use case or upstream is wired, `labor_reallocation_outlook` being the one L2 tool; 3 transfer-watch tools in `transfer_watch.go` only when network-inventory-planning is configured) | live | `inbound/mcp/tools.go`, `inbound/mcp/transfer_watch.go`, [MCP tools](../mcp/tools.md) |
 
 Every `*-reports` read also calls that report's `/freshness` endpoint. MCP
 and REST calls carry no credentials — the fleet's auth was removed

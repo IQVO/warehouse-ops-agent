@@ -35,6 +35,12 @@ Concretely, the only write tools this agent could ever call are:
 
 ## v1 scope: read-only, recommendations-only
 
+:::note
+This section states the v1 scope. Two human-gated REST act slices have landed
+since (ADR 0027 and ADR 0029, below); the statements here hold for every other
+surface, and for the MCP server without exception.
+:::
+
 `warehouse-ops-agent` holds **zero write capability**. Every MCP tool this
 agent's own inbound server exposes (`get_daily_brief`,
 `list_open_exceptions`, `get_flow_balance_exception`,
@@ -83,7 +89,7 @@ still governs every other surface; the "v1 scope" section above is now true
 [ADR 0029](../adr/0029-labor-reallocation-act-slice.md) adds a second,
 equally gated write: a pure policy ranks at most three moves that cover an
 understaffed path from workforce-management's own readings, and
-`POST /labor-reallocation/proposals` / `.../{proposalId}/approve` delegate ONE
+`POST /labor-reallocation/proposals` / `.../{proposalId}/approvals` delegate ONE
 human-approved move to workforce-management's `assign_labor` A2A skill with
 `proposalId`, `approvedBy` and `agentId`. The guardrails are the same: a token
 bound to the exact move, REST-only, never an MCP tool, never reachable by the
@@ -91,6 +97,23 @@ LLM. The MCP server holds only the token-less `labor_reallocation_outlook`
 (authority L2). The write surface is now exactly two route pairs and two
 verbs (`ReleaseNextWork`, `AssignLabor`); `act_slice_test.go` pins both and
 fails when a third appears.
+
+### The third act slice: yard and dock (ADR 0035)
+
+[ADR 0035](../adr/0035-yard-and-dock-slice.md) adds a third, equally gated
+write: `POST /yard-dock/reschedule/proposals` chooses ONE at-risk dock
+appointment and the next valid slot on its own door from dock-scheduling's
+reads, and `.../{proposalId}/approvals` delegates ONE human-approved reschedule
+to dock-scheduling's `book_or_reschedule_appointment` A2A skill
+(`operation=reschedule`) with `proposalId`, `approvedBy`, `agentId` and an
+idempotency key derived from the proposal id. Same guardrails: a token bound to
+the exact change (and the appointment version read), REST-only, never an MCP
+tool, never reachable by the LLM; the MCP server holds only the token-less
+`propose_reschedule_appointment` (authority L2) and the `get_yard_dock_brief`
+read (L1). It starts in **shadow**: with `DOCK_SCHEDULING_A2A_URL` unset the
+agent computes proposals but cannot approve any. The write surface is now
+exactly three route pairs and three verbs; `act_slice_test.go` pins them and
+fails when a fourth appears.
 
 ### Advisory exception context (ADR 0028)
 
@@ -102,8 +125,9 @@ read skill, no write verb), it runs after the minting decision is final and
 cannot alter it, `Approve` never calls it, the answer is not persisted, and
 neither the MCP server nor the LLM reasoner can reach it (all asserted
 statically in `internal/architecture/zerowrite/exception_context_test.go` and
-`act_slice_test.go`). The write surface is still exactly the two ADR-0027
-routes and the one `ReleaseNextWork` verb.
+`act_slice_test.go`). The write surface is still exactly the four routes of the two
+act slices (ADR 0027 and ADR 0029) and the two verbs `ReleaseNextWork` and
+`AssignLabor`.
 
 ## The act slice's guardrails (as decided ahead of the implementation): authorization gate + human confirmation
 

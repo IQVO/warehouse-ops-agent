@@ -22,10 +22,11 @@ attribute `mcp.tool.name` (`addTool` in `tools.go`).
 ## Authority levels
 
 Every tool declares exactly one authority level in its `_meta` under
-`com.warehouse/authority` (fleet contract G1-G3): the twelve plain reads are
-`L1`, `labor_reallocation_outlook` is `L2` because it recommends a concrete
-action a human may then approve over REST. There is no `L3`/`L4` tool on this
-server: the agent's two writes are REST-only act slices. The levels live in
+`com.warehouse/authority` (fleet contract G1-G3): the thirteen plain reads are
+`L1`, `labor_reallocation_outlook` and `propose_reschedule_appointment` are `L2`
+because each recommends a concrete action a human may then approve over REST.
+There is no `L3`/`L4` tool on this server: the agent's three writes are
+REST-only act slices. The levels live in
 `internal/adapters/inbound/mcp/authority.go`; a tool missing from that table
 panics at registration, and `TestEveryToolDeclaresExactlyOneAuthorityLevel`
 registers every tool and pins the table to the registered set. Each tool call's
@@ -54,8 +55,26 @@ every field without `omitempty` as required.
 | `get_network_order_outlook` | yes | `CUSTOMER_ORDERING_MCP_ENDPOINT` is set ([ADR 0026](../adr/0026-network-outlook-and-process-path-client.md)) | `orderId` | none | no REST route |
 | `get_network_node_outlook` | yes | `NODE_TOPOLOGY_MCP_ENDPOINT` is set ([ADR 0026](../adr/0026-network-outlook-and-process-path-client.md)) | `nodeId` | none | no REST route |
 | `labor_reallocation_outlook` | yes | `WORKFORCE_MANAGEMENT_MCP_ENDPOINT` is set ([ADR 0029](../adr/0029-labor-reallocation-act-slice.md)) | `siteCode`, `shiftId`, `toPathId`, `candidates` (1-20 of `associateId`, optional `fromPathId`) | none | the ranking behind `POST /labor-reallocation/proposals`, **without** a token, proposal id or expiry |
+| `get_yard_dock_brief` | yes | `DOCK_SCHEDULING_MCP_ENDPOINT` or `YARD_MANAGEMENT_MCP_ENDPOINT` is set ([ADR 0035](../adr/0035-yard-and-dock-slice.md)) | `siteId` | none | `GET /yard-dock-brief` |
+| `propose_reschedule_appointment` | yes | `DOCK_SCHEDULING_MCP_ENDPOINT` is set ([ADR 0035](../adr/0035-yard-and-dock-slice.md)) | `siteId` | `appointmentId` | the proposal of `POST /yard-dock/reschedule/proposals`, with no token, proposal id or expiry |
 
-All thirteen carry `ReadOnlyHint: true`. The agent has no write tool.
+All fifteen carry `ReadOnlyHint: true`. The agent has no write tool.
+
+The count is verified against the registration code: `registerTools` in
+`internal/adapters/inbound/mcp/tools.go` adds ten (`get_daily_brief`,
+`list_open_exceptions`, `get_flow_balance_exception`, `explain_travel_factor`,
+`detect_stranded_reservation`, `find_master_data_gaps`, `get_inbound_outlook`,
+`get_network_order_outlook`, `get_network_node_outlook` and, through
+`registerLaborReallocationTool`, `labor_reallocation_outlook`),
+`registerYardDockTools` in the same file adds two (`get_yard_dock_brief`,
+`propose_reschedule_appointment`, ADR 0035),
+`registerTransferWatchTools` in `transfer_watch.go` adds three
+(`triage_stuck_transfers`, `get_transfer_status`, `explain_network_imbalance`),
+and the `toolAuthority` table in `authority.go` has exactly those fifteen
+entries (thirteen `L1`, two `L2`). This server has no registry golden file of its
+own: the `testdata/*_tools.golden.json` files under
+`internal/adapters/outbound/mcpclient` pin the *upstream* servers' registries,
+not this one.
 `internal/architecture/zerowrite/zerowrite_test.go`
 (`TestNoMutatingToolAnnotationInMCPServer`) fails the build if a tool is
 registered without the read-only hint. See the

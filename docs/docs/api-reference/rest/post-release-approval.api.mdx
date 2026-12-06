@@ -1,0 +1,71 @@
+---
+id: post-release-approval
+title: "Confirm and execute a proposal with its token (ADR 0027)."
+description: "Second step of the human-gated release act slice (ADR 0027): the operator presents the confirmation token returned by /proposals and the agent executes that one release. An expired token is a 410; an unknown work-planning path or assignment id is a 404."
+sidebar_label: "Confirm and execute a proposal with its token (ADR 0027)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Confirm and execute a proposal with its token (ADR 0027)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/act/release-next-work/approvals"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Second step of the human-gated release act slice (ADR 0027): the operator presents the confirmation token returned by /proposals and the agent executes that one release. An expired token is a 410; an unknown work-planning path or assignment id is a 404.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-release-approval.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-release-approval.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-release-approval.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

@@ -47,8 +47,7 @@ type outboundClients struct {
 	// unset (fail-open). No use case consumes it yet: it exists so the
 	// returns/exceptions read surface is reachable the moment one does.
 	exceptionManagement ports.ExceptionManagementClient
-	// The twelve ADR-0025 upstreams (the ten retail-network contexts plus
-	// task-interleaving and pick-face-replenishment). Each is nil when
+	// The ten retail-network ADR-0025 upstreams. Each is nil when
 	// its *_MCP_ENDPOINT is unset (fail-open, ADR 0023). No use case
 	// consumes any of them yet: they exist so each upstream's read
 	// surface is reachable the moment one does.
@@ -66,8 +65,15 @@ type outboundClients struct {
 	// (fail-open, ADR 0023). No use case consumes it yet: it exists so
 	// the partner-inbound read surface is reachable the moment one does
 	// (ADR 0027).
-	sellerInbound         ports.SellerInboundClient
-	taskInterleaving      ports.TaskInterleavingClient
+	sellerInbound ports.SellerInboundClient
+	// taskInterleaving is nil when TASK_INTERLEAVING_MCP_ENDPOINT is
+	// unset (fail-open, ADR 0023): the WES-edge watch's interleaving
+	// half is then not wired (ADR 0034).
+	taskInterleaving ports.TaskInterleavingClient
+	// pickFaceReplenishment is nil when
+	// PICK_FACE_REPLENISHMENT_MCP_ENDPOINT is unset (fail-open, ADR
+	// 0023): the WES-edge watch's replenishment half is then not wired
+	// (ADR 0034).
 	pickFaceReplenishment ports.PickFaceReplenishmentClient
 	// processPathManagement is the thirteenth ADR-0026 client (re-added
 	// after ADR 0024's gap-A9 deletion, now pinned to the current
@@ -75,8 +81,15 @@ type outboundClients struct {
 	// PROCESS_PATH_MANAGEMENT_MCP_ENDPOINT is unset (fail-open); no use
 	// case consumes it yet.
 	processPathManagement ports.ProcessPathManagementClient
-	telemetry             ports.TelemetryReader
-	logs                  ports.LogReader
+	// dockScheduling and yardManagement are the ADR-0032 yard clients (read
+	// tools only; both servers also publish L3 write tools this agent never
+	// calls). Each is nil when its *_MCP_ENDPOINT is unset (fail-open, ADR
+	// 0023), which is the default: the yard is OFF. The ADR-0035 yard-dock
+	// slice (cmd/agent/yard_dock.go) consumes them.
+	dockScheduling ports.DockSchedulingClient
+	yardManagement ports.YardManagementClient
+	telemetry      ports.TelemetryReader
+	logs           ports.LogReader
 }
 
 // newMCPClient builds one upstream's MCP client, or returns the zero
@@ -162,6 +175,24 @@ func newProcessPathManagementClient(cfg config.Config) ports.ProcessPathManageme
 	})
 }
 
+// newDockSchedulingClient builds the dock-scheduling MCP client (its seven
+// read tools only, ADR 0032), or nil when no endpoint is configured
+// (fail-open, the default). The ADR-0035 yard-dock slice consumes it.
+func newDockSchedulingClient(cfg config.Config) ports.DockSchedulingClient {
+	return newMCPClient("dock-scheduling", cfg.DockScheduling.Endpoint, func(c mcpclient.Config) ports.DockSchedulingClient {
+		return mcpclient.NewDockScheduling(c)
+	})
+}
+
+// newYardManagementClient builds the yard-management MCP client (its ten
+// read tools only, ADR 0032), or nil when no endpoint is configured
+// (fail-open, the default). The ADR-0035 yard-dock slice consumes it.
+func newYardManagementClient(cfg config.Config) ports.YardManagementClient {
+	return newMCPClient("yard-management", cfg.YardManagement.Endpoint, func(c mcpclient.Config) ports.YardManagementClient {
+		return mcpclient.NewYardManagement(c)
+	})
+}
+
 // newOutboundClients builds every outbound MCP client (one per upstream
 // bounded context, each only when its endpoint is set) plus the telemetry
 // and log readers.
@@ -240,5 +271,7 @@ func newOutboundClients(cfg config.Config) outboundClients {
 			return mcpclient.NewPickFaceReplenishment(c)
 		}),
 		processPathManagement: newProcessPathManagementClient(cfg),
+		dockScheduling:        newDockSchedulingClient(cfg),
+		yardManagement:        newYardManagementClient(cfg),
 	}
 }

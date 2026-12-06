@@ -2,6 +2,7 @@ package telemetry
 
 import (
 	"context"
+	"sync"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -37,6 +38,21 @@ type CircuitBreakerMetrics struct {
 // invalid instrument name (a programming error), so a caller that would
 // rather run without the metric than not at all can pass a nil
 // resilience.StateRecorder instead of propagating this error fatally.
+var (
+	sharedOnce sync.Once
+	shared     *CircuitBreakerMetrics
+	errShared  error
+)
+
+// SharedCircuitBreakerMetrics is the process-wide recorder. otel.Meter refuses a
+// second instrument of the same name, so the LLM breaker's recorder (the reasoner
+// wiring) and the peer breakers' recorder (the act-slice composition root) must be
+// one object; the first caller creates it, the others get it.
+func SharedCircuitBreakerMetrics() (*CircuitBreakerMetrics, error) {
+	sharedOnce.Do(func() { shared, errShared = NewCircuitBreakerMetrics() })
+	return shared, errShared
+}
+
 func NewCircuitBreakerMetrics() (*CircuitBreakerMetrics, error) {
 	gauge, err := otel.Meter("warehouse-ops-agent/resilience").Int64Gauge(
 		circuitBreakerGaugeName,

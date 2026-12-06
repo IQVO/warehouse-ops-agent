@@ -1,0 +1,71 @@
+---
+id: post-reallocation-approval
+title: "Approve one move and delegate assign_labor (ADR 0029, ADR 0031)."
+description: "Second step of the labor-reallocation act slice (ADR 0029): records an approval of one proposed move with its confirmation token and approver, and delegates the assignment to workforce-management assign_labor. An expired token is a 410. This route replaces POST .../{proposalId}/approve (ADR 0031): the old verb route is not part of this contract; it still answers, keyless and unchanged, with the headers Deprecation, Sunset (Wed, 10 Feb 2027 00:00:00 GMT) and Link rel='successor-version' until that date."
+sidebar_label: "Approve one move and delegate assign_labor (ADR 0029, ADR 0031)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Approve one move and delegate assign_labor (ADR 0029, ADR 0031)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/labor-reallocation/proposals/{proposalId}/approvals"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Second step of the labor-reallocation act slice (ADR 0029): records an approval of one proposed move with its confirmation token and approver, and delegates the assignment to workforce-management assign_labor. An expired token is a 410. This route replaces POST .../\{proposalId\}/approve (ADR 0031): the old verb route is not part of this contract; it still answers, keyless and unchanged, with the headers Deprecation, Sunset (Wed, 10 Feb 2027 00:00:00 GMT) and Link rel="successor-version" until that date.
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-reallocation-approval.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-reallocation-approval.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-reallocation-approval.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

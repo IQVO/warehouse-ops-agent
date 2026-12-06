@@ -1,0 +1,61 @@
+---
+id: get-inbound-outlook
+title: "Inbound-receiving outlook (ADR 0021)."
+description: "The dock side near-term picture read from inbound-receiving (ADR 0021): ASNs awaiting arrival, appointments in the next 24 hours, open receipts older than INBOUND_STALE_RECEIPT_AGE and receipts closed with discrepancies today. Takes no parameters; each section carries its own omitted reason and complete flag. Every section unreachable is a 502; an unwired use case is a 503."
+sidebar_label: "Inbound-receiving outlook (ADR 0021)."
+hide_title: true
+hide_table_of_contents: true
+api: eJztV9tuG0cS/ZVCv8RChhfLMeLQT0rMGNpNLEWiNw9ewSj21HA66unudNWQIgQC+Yj9wv2SRc1wKEJSNk+LffGTLj1TffqcU6dr7o3gis3skwkkm5hvzU1hYqKM4mI4L83MrEjOwzK2obxoxcd4awpTEtvskj5jZmZRE5TR3gK7kiAQ5pFQbiA5K20myIQlVDk24PpCo0yW3NqFFbw4e3cF0+npy5MZnF1/YMANOtEVzNmt0ReAKUUXpKEgDC6A1LrJncDpN1DHNnMBMVGArmgShuhLyiA1Bjj/8P3Fxw/vPl8vzn6af76a/zA/v1x8Pns/BwzlwxvWR6YSNk5qKB3bTAmDdcQgscTtGBZ4SwwhQsKMDQllfguEtgYmqzSAVbzE4BTAJkBsnAjpHsgxdNvZ2CRPQlB5XI1hvqa8Pbzfhqz1cOkJHAPC6+npW0Bd2LhMJbRMYJEPq6/G/wymMJk4xcDEZnZvTqdT/fFUnj3xEHsJ/wJ7j3lsCmNjEAqiRTEl72zni8lvrJXvDduaGtTfZJvIzExc/kZWTGGwLJ0+iv4yq5/EKULJLT12z9X+ALCM5RZi1enbWSbHVojHoAewMdis3L1bXADXmIgBM0FyIVAJy2332kqlDxNFndEKCHHvGReEckA/wRKTqjfZMzKpRRK80AdLFDzphOpLlXEF3DpR9qAiVC/z5C1I7Vj93qojFQBDQqm5ODJHASwoLSvKfUHKOWYYoPXiiROvtL2nQNnZv11ffDC73W5XmNfT06dKngVoE0smbLpC2gQVOk8lxKy+ODbRi0Drrg3UNt5T/oqhwtbLyX8RNuW49NR8/dcCPxLxxx/gu29efwv7AlCSoPN78fo/oKFmSR3OHtCIsSKVzsbAktvejP/+41+ArdRRTc+kMC1pj2dAqNzd0X8h+Za7Ew60fMXQB8rLN8C+XY3h40BYypE1OJQUTIkw89BBv7faYZqC3SkHXQrTi6iZmI5cPJBxIIUlu7B6Qsq1dEIMlLiSgrjKUYaPV+cqAt2hJkKXv+pDnk0GBXi8wUx1bJlGMfEIVxRk7OJkOOmoDbhG53ULc7M7eOkxqN3hFA9L2g0ryrrWS/Psay6wYLDP1XzYzlz2eA+2ffV8AFlMuHTeyRaWVLuuJxz3La6OCFGgz7ku4bXDKPm41R774tcvfv2f+HVXmIakjvsxxxRGg9zMzHA7jOJh5GHKa8p69HvTZm9mHQOzycRHi76OLLM30zfTJ6T+pMudY6KGcopZoIrexw3D5cXV4mRsdjcKvood8D3MZ9iEq/n1YqhkCqNw+j1ejqdj3ZnbpsG87S5VLEcx+C0chrkjFGeX5w9WrNsGw2iFOqzoncneWRpaDm3XcgGbPwPVoAuCLig3xREz6o2Vk7pdjm1sJue//ONi8sz7vabHhP0Y2yxEAd7PF/sRAF7UhF7qAkp0fgvL7KgqoPJxM1qiV9ELkIxr8qMKrcQMdJc8hu7gRX8H9mcfLasKYi4pj7yryG6tp+6K/vXn68mv82soketlxFxyAbkN4hoCdquAngtokIXySCcFWGHi4vFg1cEIXFGGDYqtC9hiLkfddNyhfhgw2N3B5cX14Yz7yUfqTH8iCh+m5W+LfWycfjf89ur1yTBSdlWlm1h1BC6pSVHzZzv6O22HGq+mSiDR3lar1pXkXaDDUHh6MoaLNDhniO9uJq5R9pw2KXI350GOUaDG4yTHwBvKOqr2k/UQLNqc+tjIxlC5VavPZpR6GNoTBmdvXVhp3u0KkyJLg+HIiOdPviP2/B99T4wft+L9wyXy5ZPl//nJsg9nHV8nyaPrRO6S434fwJ/M4wC+KYxmrC7d3y+R6WP2u53++/eWNPI+3RRmjdl198vsk94wNWFJuUvsW9JUPLOWksb8Gn2rEJ5802gUH66E9/OF2e3+A/09T0Y=
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Inbound-receiving outlook (ADR 0021)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/inbound-outlook"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+The dock side near-term picture read from inbound-receiving (ADR 0021): ASNs awaiting arrival, appointments in the next 24 hours, open receipts older than INBOUND_STALE_RECEIPT_AGE and receipts closed with discrepancies today. Takes no parameters; each section carries its own omitted reason and complete flag. Every section unreachable is a 502; an unwired use case is a 503.
+
+
+<ParamsDetails>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-inbound-outlook.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-inbound-outlook.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

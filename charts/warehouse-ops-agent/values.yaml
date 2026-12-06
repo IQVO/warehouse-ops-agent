@@ -211,7 +211,7 @@ upstreams:
     # e.g. http://workforce-management-a2a.<ns>.svc.cluster.local:8093/.
     # Rendered as WORKFORCE_MANAGEMENT_A2A_URL. Empty = the labor-reallocation
     # act is OFF: POST /labor-reallocation/proposals and
-    # .../{proposalId}/approve answer 503 and no write adapter is built (the
+    # .../{proposalId}/approvals answer 503 and no write adapter is built (the
     # read-only labor_reallocation_outlook MCP tool still works from `endpoint`).
     # Setting it requires `endpoint` too; the binary refuses to start otherwise.
     a2aEndpoint: ""
@@ -324,6 +324,31 @@ upstreams:
   # In-cluster value:
   # http://process-path-management.warehouse-systems.svc.cluster.local:8090/mcp
   processPathManagement:
+    endpoint: ""
+  # The two yard services (ADR 0032): dock-scheduling and yard-management.
+  # Each MCP server publishes read tools (L1) AND write tools (L3); the
+  # agent's clients wrap the read tools only, and writes stay behind the
+  # human-approval act slices (D-Y4). Empty = not configured: the binary
+  # builds no client (fail-open, ADR 0023), so the yard is OFF by default.
+  # The yard-and-dock slice (ADR 0035) reads through them: the brief
+  # (GET /yard-dock-brief, get_yard_dock_brief) from either endpoint, the
+  # token-less propose_reschedule_appointment from dockScheduling. In-cluster
+  # values:
+  # http://dock-scheduling-mcp.warehouse-systems.svc.cluster.local:8090/mcp
+  # http://yard-management-mcp.warehouse-systems.svc.cluster.local:8090/mcp
+  dockScheduling:
+    endpoint: ""
+    # a2aEndpoint (ADR 0035, act slice #3): the base URL of the dock-scheduling
+    # A2A agent (its Agent Card is discovered under it), e.g.
+    # http://dock-scheduling-a2a.<ns>.svc.cluster.local:8093/. Rendered as
+    # DOCK_SCHEDULING_A2A_URL. Empty = the reschedule act is OFF (the shadow
+    # stage): POST /yard-dock/reschedule/proposals and
+    # .../{proposalId}/approvals answer 503 and no write adapter is built; the
+    # read-only brief and propose_reschedule_appointment MCP tool still work
+    # from `endpoint`. Setting it requires `endpoint` too; the binary refuses to
+    # start otherwise.
+    a2aEndpoint: ""
+  yardManagement:
     endpoint: ""
 
 # warehouse-infra Prometheus base URL, for the telemetry-reader port's

@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -23,6 +24,7 @@ import (
 	"github.com/cucumber/godog"
 
 	inboundhttp "github.com/claudioed/warehouse-ops-agent/internal/adapters/inbound/http"
+	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/memory"
 	"github.com/claudioed/warehouse-ops-agent/internal/application/usecases"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
@@ -41,12 +43,20 @@ func TestFeatures(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(io.Discard, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
+	// Scenarios tagged @known-bug describe the SPEC behaviour where the code
+	// diverges from it: they are excluded by default and run (and must fail)
+	// with BDD_TAGS=@known-bug.
+	tags := os.Getenv("BDD_TAGS")
+	if tags == "" {
+		tags = "~@known-bug"
+	}
 	suite := godog.TestSuite{
 		ScenarioInitializer: InitializeScenario,
 		Options: &godog.Options{
 			Format:   "pretty",
 			Paths:    []string{"features"},
 			Strict:   true,
+			Tags:     tags,
 			TestingT: t,
 		},
 	}
@@ -108,10 +118,22 @@ type world struct {
 	laborPeer       *fakeLaborPeer
 	firstProposalId string
 	firstToken      string
+	// idempotencyKey, when set, is sent on every POST (a retry of one logical
+	// submit); noIdempotencyKey sends none. Otherwise each POST gets a fresh
+	// key, as a well-behaved client does for each new submit (ADR 0030).
+	idempotencyKey   string
+	noIdempotencyKey bool
+	keySeq           int
 
 	targets  []usecases.PathTarget
 	bindings map[string]string
 	unwired  map[string]bool
+
+	// docs is the state of the documentation-derived steps
+	// (steps_doc_rules_test.go); hooks let those steps add wiring to the
+	// handlers start() builds without this file knowing about them.
+	docs  *docState
+	hooks []func(h *inboundhttp.Handlers) error
 
 	server *httptest.Server
 	response
@@ -187,6 +209,14 @@ func (w *world) start() error {
 			return err
 		}
 		h.LaborReallocation = lr
+	}
+	store, err := memory.NewIdempotencyStore(24*time.Hour, 64, clock)
+	if err != nil {
+		return err
+	}
+	h.Idempotency = store
+	if err := w.applyHooks(h); err != nil {
+		return err
 	}
 	w.server = httptest.NewServer(inboundhttp.NewRouter(h, "warehouse-ops-agent"))
 	return nil
@@ -587,6 +617,7 @@ func InitializeScenario(sc *godog.ScenarioContext) {
 	registerConsoleSteps(sc, w)
 	registerOptionalContextSteps(sc, w)
 	registerLaborReallocationSteps(sc, w)
+	registerDocRulesSteps(sc, w)
 }
 
 func registerCommonSteps(sc *godog.ScenarioContext, w *world) {

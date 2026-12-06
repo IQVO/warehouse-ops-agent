@@ -1,0 +1,71 @@
+---
+id: post-release-proposal
+title: "Propose the release of the next work unit (ADR 0027)."
+description: "The human-gated act slice: returns a confirmation token the operator must present to /approvals. This route — and its sibling approval route — is one of the two write surfaces of this agent (the others are /labor-reallocation, ADR 0029, and /yard-dock, ADR 0035)."
+sidebar_label: "Propose the release of the next work unit (ADR 0027)."
+hide_title: true
+hide_table_of_contents: true
+api: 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
+sidebar_class_name: "post api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Propose the release of the next work unit (ADR 0027)."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/act/release-next-work/proposals"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+The human-gated act slice: returns a confirmation token the operator must present to /approvals. This route — and its sibling approval route — is one of the two write surfaces of this agent (the others are /labor-reallocation, ADR 0029, and /yard-dock, ADR 0035).
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./post-release-proposal.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./post-release-proposal.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./post-release-proposal.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

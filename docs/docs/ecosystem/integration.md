@@ -11,8 +11,9 @@ This page is the operational view of every edge: what is called, how it
 is configured, and how a failure shows up. The strategic view (context
 mapping patterns, subdomain classes) is on the
 [Context map](./context-map.md). Every call is a read made at request
-time; the agent never writes to another context, never subscribes to an
-event and publishes none.
+time, except the two opt-in act slices, which delegate one human-approved write
+to the owning context over A2A (ADR 0027 and ADR 0029, see the A2A row below); the
+agent never subscribes to an event and publishes none.
 
 ## Transport conventions
 
@@ -69,6 +70,8 @@ column); for an "optional" one the feature is off.
 | vendor-connectivity | `VENDOR_CONNECTIVITY_MCP_ENDPOINT` (optional) | `get_vendor_node`, `get_node_scorecard` | `get_vendor`, `list_vendor_nodes`, `get_purchase_order`, `poll_purchase_orders`, `get_inbound_shipment`, `poll_inbound_shipments`, `get_transaction` (published; no use case here calls them) | `get_network_node_outlook` (vendor + vendorScores sections, only when node-topology registered the node under a vendor, ADR 0026) | the outlook section is `omitted` with the reason; the tool errors only when every attempted section failed |
 | task-interleaving | `TASK_INTERLEAVING_MCP_ENDPOINT` (optional) | `get_hint`, `get_site_policy`, `get_station`, `list_hints` | none | none yet (ADR 0025; wired for the interleaving read surface; no consuming use case) | none: unset = no client, nothing depends on it (fail-open) |
 | pick-face-replenishment | `PICK_FACE_REPLENISHMENT_MCP_ENDPOINT` (optional) | `get_policy`, `list_policies`, `get_replenishment`, `list_replenishments`, `list_pick_faces` | none | none yet (ADR 0025; wired for the pick-face read surface; no consuming use case) | none: unset = no client, nothing depends on it (fail-open) |
+| dock-scheduling | `DOCK_SCHEDULING_MCP_ENDPOINT` (optional) | `list_appointments`, `get_appointment`, `get_door_availability`, `get_dock_calendar`, `list_carriers`, `get_carrier`, `list_at_risk_appointments` | none (all seven are wired; no use case here calls them yet, ADR 0032). The server's seven L3 write tools (`book_appointment`, `reschedule_appointment`, `cancel_appointment`, `register_carrier`, `suspend_carrier`, `reinstate_carrier`, `report_eta`) are never called | none yet | none: unset = no client, nothing depends on it (fail-open) |
+| yard-management | `YARD_MANAGEMENT_MCP_ENDPOINT` (optional) | `get_yard_board`, `list_trailers`, `get_trailer`, `list_moves`, `list_visits`, `get_visit`, `get_yard_policy`, `get_yard_dwell_report`, `get_inspection`, `list_trailer_inspections` | none (all ten are wired; no use case here calls them yet, ADR 0032). The server's eleven L3 write tools are never called | none yet | none: unset = no client, nothing depends on it (fail-open) |
 
 process-path-management is the thirteenth client
 ([ADR 0026](../adr/0026-network-outlook-and-process-path-client.md)):
@@ -97,10 +100,13 @@ the tools above.
 ### Tools the LLM may call
 
 When `LLM_MODE` is `shadow` or `on`, the reasoner can call the MCP tools
-on `LLM_TOOL_ALLOWLIST` through the same clients (`ToolInvoker`). Only
-five upstreams have a reasoner session: wes-work-planning,
-fulfillment-execution, workforce-management, inventory-storage and
-facility-layout (`cmd/agent/reasoner.go`). The default list is
+on `LLM_TOOL_ALLOWLIST` through the same clients (`ToolInvoker`). Seven
+upstreams have a reasoner session: wes-work-planning,
+fulfillment-execution, workforce-management, inventory-storage,
+facility-layout and, only when their endpoints are set (off by default), the
+two yard services dock-scheduling and yard-management (`cmd/agent/reasoner.go`,
+ADR 0032). For the yard services the allow-list is held to each upstream's
+pinned read tools: an entry naming a write tool is a startup error. The default list is
 `wes-work-planning/get_backlog_telemetry`,
 `wes-work-planning/get_rebalance_recommendation`,
 `workforce-management/get_staffing_gap`,
@@ -155,7 +161,7 @@ section, up to the 5 s timeout.
 | Caller | Protocol | Contract | Notes |
 |---|---|---|---|
 | warehouse-console (browser) | REST over Kong (`/api/warehouse-ops-agent`) or `http://localhost:8096` in dev | `GET /daily-brief` (Floor screen, polled every 15 s), `GET /console/orders/{id}/lifecycle` (Order Lifecycle screen), `GET /console/reports/wms` and `/wes` (report dashboards) | DTOs are kept in sync by hand with the console's `types.ts` files; CORS must allow the console origin (`CORS_ALLOWED_ORIGINS`, chart value `config.corsAllowedOrigins`) |
-| MCP hosts and LLM agents | MCP Streamable HTTP at `/mcp`, stateless | up to ten read-only tools ([MCP tools](../mcp/tools.md)) | errors are plain messages, not ADR 0018 slugs |
+| MCP hosts and LLM agents | MCP Streamable HTTP at `/mcp`, stateless | up to thirteen read-only tools ([MCP tools](../mcp/tools.md)) | errors are plain messages, not ADR 0018 slugs |
 | Operators | REST | every route on [HTTP routes](../api/http-routes.md) | no auth |
 
 ## Edges that do not exist
@@ -165,7 +171,7 @@ section, up to the 5 s timeout.
 | Kafka (any topic, produce or consume) | absent | the agent reads at request time only; it has no Kafka client and publishes no CloudEvents ([Domain events](../ddd/domain-events.md)) |
 | network-fulfillment | absent | no client in `internal/adapters/outbound`; Separate Ways on the [Context map](./context-map.md) |
 | slotting-optimization | absent | no client |
-| Any write call to a sibling | forbidden | zero-write tests; `detect_stranded_reservation` recommends `revoke_reservation` but never calls it |
+| Any write call to a sibling other than the two human-approved A2A act slices (`release_next_work`, `assign_labor`) | forbidden | zero-write tests (`act_slice_test.go` pins the four routes and the two verbs); `detect_stranded_reservation` recommends `revoke_reservation` but never calls it |
 | A Go import of a sibling module | forbidden | `TestNoDirectDependencyOnBoundedContexts` |
 | Postgres or any other store | absent | the agent is stateless |
 

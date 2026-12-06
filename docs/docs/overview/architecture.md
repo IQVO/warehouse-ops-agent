@@ -7,7 +7,8 @@ description: The hexagonal layout of warehouse-ops-agent, its single binary and 
 
 # Architecture
 
-warehouse-ops-agent is a read-only decision-support aggregator, not a
+warehouse-ops-agent is a decision-support aggregator, read-only apart from two
+opt-in, human-gated act slices (ADR 0027, ADR 0029), not a
 bounded context: it owns no aggregate and persists nothing
 ([ADR 0001](../adr/0001-warehouse-ops-agent-placement.md)). Its code
 still follows the fleet's hexagonal layout, with one difference: the
@@ -32,8 +33,8 @@ In the Helm chart one Deployment runs the binary behind a Service on port
 | `internal/application/usecases` | application | one struct per use case (see [Use cases](../ddd/use-cases.md)); each gathers facts through ports, degrades on a missing signal, and calls the policy |
 | `internal/ports` | ports | the interfaces the use cases depend on: one client interface per upstream context (`clients.go`, `clients_phase2.go`, `clients_planning.go`, `clients_product_master.go`, `clients_inbound_receiving.go`, `clients_nip.go`, `clients_slotting.go`, `clients_returns_processing.go`, `clients_exception_management.go`), the console REST clients (`order_lifecycle_clients.go`, `console_reports_clients.go`), `TelemetryReader`, `LogReader`, `Reasoner`, `ToolInvoker`, `ArbitrationMetrics`, and the sentinel errors `ErrNotFound`, `ErrUpstreamInvalidInput`, `ErrUpstreamNotFound` |
 | `internal/adapters/inbound/http` | driving adapter | chi router, middleware chain, handlers and JSON DTOs for the 13 `GET` routes; mounts `/mcp` |
-| `internal/adapters/inbound/mcp` | driving adapter | the agent's MCP server (`warehouse-ops-agent-mcp` 1.0.0) and its up to ten read-only tools |
-| `internal/adapters/outbound/mcpclient` | driven adapter | one typed client per upstream MCP server (twenty-six), the shared `Session` (fresh Streamable HTTP session per call, 10 s timeout), the ADR 0018 tool-error slug classifier, and the `ToolInvoker` the LLM uses |
+| `internal/adapters/inbound/mcp` | driving adapter | the agent's MCP server (`warehouse-ops-agent-mcp` 1.0.0) and its up to thirteen read-only tools |
+| `internal/adapters/outbound/mcpclient` | driven adapter | one typed client per upstream MCP server (twenty-eight), the shared `Session` (fresh Streamable HTTP session per call, 10 s timeout), the ADR 0018 tool-error slug classifier, and the `ToolInvoker` the LLM uses |
 | `internal/adapters/outbound/restclient` | driven adapter | plain REST clients for the four OLTP APIs and the seven `*-reports` readers (5 s timeout) |
 | `internal/adapters/outbound/telemetry` | driven adapter | the Prometheus reader (or a no-op stub), and the OTel `ArbitrationMetrics` and `CircuitBreakerMetrics` |
 | `internal/adapters/outbound/logs` | driven adapter | the Loki reader |
@@ -55,7 +56,7 @@ flowchart LR
 
   subgraph agent["agent binary :8095"]
     HTTP["inbound/http<br/>chi router, 13 GET routes"]
-    MCPS["inbound/mcp<br/>/mcp, up to 10 read-only tools"]
+    MCPS["inbound/mcp<br/>/mcp, up to 13 read-only tools"]
     UC["application/usecases"]
     POL["domain/policy"]
     PORTS["ports"]
@@ -66,7 +67,7 @@ flowchart LR
     LLM["outbound/llm/anthropic"]
   end
 
-  CTX["twenty-six sibling MCP servers"]
+  CTX["twenty-eight sibling MCP servers"]
   OLTP["four OLTP REST APIs"]
   REP["seven *-reports readers"]
   PROM["Prometheus"]
@@ -118,7 +119,7 @@ are read tools on the allow-list, called through the same MCP sessions.
 | no module of a sibling context is ever a Go dependency (fulfillment-execution, wes-work-planning, workforce-management, inventory-storage, facility-layout, warehouse-planning, product-master, inbound-receiving) | `TestNoDirectDependencyOnBoundedContexts` |
 | no auth middleware comes back ([ADR 0006](../adr/0006-fleet-wide-auth-removal.md)) | `TestNoAuthMiddlewareReintroduced` |
 | no `json:` or `db:` struct tags in the domain | `TestNoStructTagsInDomain` |
-| no write: no mutating HTTP method in outbound clients, only read MCP tools called, every served tool `ReadOnlyHint` | `internal/architecture/zerowrite` |
+| no write: no mutating HTTP method in outbound clients, only read MCP tools called, every served tool `ReadOnlyHint`; the only writes are the four act-slice `POST` routes and the two A2A write verbs, never an MCP tool | `internal/architecture/zerowrite` (`act_slice_test.go`) |
 
 The config-to-use-case mapping (`toUseCaseTargets`, `toPathTaskTypes` in
 `cmd/agent/main.go`) exists so that `internal/application` never imports

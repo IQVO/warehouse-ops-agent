@@ -78,6 +78,7 @@ func TestServer_FindMasterDataGaps_OverTheWire(t *testing.T) {
 		t.Fatalf("tool returned error: %+v", res.Content)
 	}
 	out := res.StructuredContent.(map[string]any)
+	out = plainJSON(out) // numbers as float64 (go-sdk 1.9)
 	if out["scanned"] != float64(2) || out["complete"] != true || out["unclassifiedCount"] != float64(1) || out["dimensionDiscrepancyCount"] != float64(1) {
 		t.Fatalf("unexpected summary: %v", out)
 	}

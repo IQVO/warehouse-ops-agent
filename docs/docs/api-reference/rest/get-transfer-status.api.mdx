@@ -1,0 +1,71 @@
+---
+id: get-transfer-status
+title: "One transfer's status."
+description: "Status of one network transfer, read from network-inventory- planning (ADR 0019)."
+sidebar_label: "One transfer's status."
+hide_title: true
+hide_table_of_contents: true
+api: eJztWMtyG7cS/ZUubCxVZkhGtis278qVKC7lJV1Jvlk4XjQHPRxEGGCC7iHFYrEqH3G/MF+S6nmQtCUnK++0IjkAGgfdpw9xZmsEl2zm700gWcd0Zz5kJjaUUFwMF9bMzZLkNmHgktKNoLRsMmOJi+QanWPmpn8MsYQYCIZAIMOiDBKhhTLFehzLXVhRkJg2OTQeQ3BhCSdvvruG2ezr16eT34LJTIMJaxJKCm9rAtZk5sZZkxmnuzYolclMoj9al8iauaSWMsNFRTWa+dbIptEVLMmFpdntPuhkbmJgYh0/m8304+Oz3Fa0Rw7cH2zlaD0xmSliEAqii7BpvCu6JE1/Z125fbhzXPxOhZjMoLVOp6K/SppccYqgx/vx9tcDQFhEu9GMSkV9/lJshXgCCrCIoUgkBN/dXgJX2BADJoLGhUAWFptu2TJ6S2GqqBMWAkIsDC6AC0IpoJ+ixUYTPHVhEdtgp5VIAyc60aLgKWCwQygbl8CtE9IAJaG0iXj6H5DKMdhYtDUFUQAMWhjO4FC/bEikohwCUkoxwQitL7g48Zq2txQoueKHm8tfzG6322XmxecqpcUnFnDC5EtwerwVemfhpHbMLiyn44MDHIipS+9pBjFlEAMgXF3e3GYdsgtLdROFQrHJf6QNVISWkoYeIsKJO5pyR5t8pOCpRq7RlzHVZB/OG6Cc/gOXmhQXnuqv/p1Tn/Dm+2/h9YuX38AQACwJOj/wpf8BNdWL/igFek8pZyxJ2VLEwJLaQoPBX3/+H7CVKiaywKQwC2LNFSCU7v7oKTS+5S5rbcOSCOtnDEMbvwL27XIC74YRRcaqDitKgE1DmLiv+6GD3/enHKmQmZ43qknNUeOMyfi0xR/RpYWnfUqcpSCudJTg3fWFFoHusW48dfqn1Of5dKwAT9aYqIotUx4bznFJQSYuTseT5m3AFTqvW5gPuz19H+jO/hSHIW3AJSUd60vz6DIXWDAUj8U8bGeuerz7TnnxeKegtYmYyYImQTZgIzGEKED3juWJkk+U/EKUfDk7e0jJN2Ffn+5fgO4FSnSerBbVMbQhERZVl62TvkJa1J4lzxhKbL08KekTbb8cbZ8/rqQFNrhwXjV0QZXrLjSO+/uZMkI1da1V0JtSfz2ixseNXpCe+PrE1y/C111mapIqDoats09SmbmZjmYmX6MU1f4nT7fO7jTRlFajx2qTN/MuH/Pp1McCfRVZ5q9mr2YPUvyTDnf8iSrRTUwCZfQ+rhmuLq9vTydGHZcLZeyOMYB+JLdwfX5zO0YymVE4/R5fT2YT3Znbusa06fwR2jwGv4G9ST1C8ebq4kDMqq0x5EsUsqD2h70raGxALLoGHEzlY6BqdEHQBc1NdpQZZcrSSdUuJkWspxf//d/l9JH1fYWPE/Z9bJMQBXh7fju4OTipCL1UGVh0fgOL5KjMoPRxnS/QKwUydaMr8nmJhcQEdK+GuTt471eGs+eLsoSYLKXcu5KKTeGpc1u//nwz/fX8BixytYiYLGeQ2iCuJmC3DOg5gxpZKOVq+mCJDWcwOEKIrfgY77KDKe54lMEGk81tLO561AevyO6+s1PjGQcTK1WizxSFR+9/9k02iMjZ6/Hb85enEzhfUdr0UQXvOh/5wKgNMZ7PNIFEA62WrbPkXSBg6lXu7HQCl83InFHMHSlrUIac1k3kzrJDilGgwmNdx8BrSvBy9hzWTqq9zGir6rS8iKF0y1bnJpSqu7tggAaDK+5cWKr67TLTRJYawxERL8Ph7cMzHmzz5NPe2x7+Q77Qu5dBdPRaNm08ug5u1wPbQVjem4+FRReN0mIyM3dWtVvlQ+dutwtkepf8bqeP/2hJu/n9h8ysMLlOSFV/rGP9bs28RM+fvhw5PvbJ9d5zfw7u8BDDRjUFfau/TGbuaNO/R9qpdvf2vtu9H3hTFNTI0ZIHr3pU1vZi+/b81ux2fwMooMTF
+sidebar_class_name: "get api-method"
+info_path: docs/api-reference/rest/warehouse-ops-agent-rest-console
+custom_edit_url: null
+hide_send_button: true
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+import Translate from "@docusaurus/Translate";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"One transfer's status."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/transfer-watch/transfers/{id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+Status of one network transfer, read from network-inventory- planning (ADR 0019).
+
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+>
+  <Translate id="theme.openapi.request.title">Request</Translate>
+</Heading>
+
+<ParamsDetails
+  {...require("./get-transfer-status.ParamsDetails.json")}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  {...require("./get-transfer-status.RequestSchema.json")}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  {...require("./get-transfer-status.StatusCodes.json")}
+>
+  
+</StatusCodes>
+
+
+      

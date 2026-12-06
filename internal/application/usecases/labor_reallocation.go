@@ -10,6 +10,7 @@ import (
 
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -136,9 +137,12 @@ func (uc *LaborReallocation) Approve(ctx context.Context, proposalId, token, app
 		return ReallocationOutcome{}, ErrProposalMismatch
 	}
 	if !uc.consume(r) {
-		uc.logger.WarnContext(ctx, "act: labor reallocation token replay refused", "proposalId", r.ProposalId())
+		uc.logger.WarnContext(ctx, "act: labor reallocation token replay refused", "proposalId", logsanitize.Sanitize(r.ProposalId()))
 		return ReallocationOutcome{}, ErrTokenAlreadyUsed
 	}
+	// The delegation is a goal named after the proposal, so its spans and wire
+	// metadata carry the id a human approved.
+	ctx = controlenvelope.WithContext(ctx, controlenvelope.New(r.ProposalId(), time.Now()))
 	assigned, err := uc.assigner.AssignLabor(ctx, ports.AssignLaborRequest{
 		AssociateId: r.AssociateId,
 		PathId:      r.ToPathId,
@@ -147,10 +151,10 @@ func (uc *LaborReallocation) Approve(ctx context.Context, proposalId, token, app
 		AgentId:     LaborReallocationAgentId,
 	})
 	if err != nil {
-		uc.logger.WarnContext(ctx, "act: assign_labor delegation failed", "proposalId", r.ProposalId(), "associateId", logsanitize.Sanitize(r.AssociateId), "approvedBy", logsanitize.Sanitize(approvedBy), "error", err)
+		uc.logger.WarnContext(ctx, "act: assign_labor delegation failed", "proposalId", logsanitize.Sanitize(r.ProposalId()), "associateId", logsanitize.Sanitize(r.AssociateId), "approvedBy", logsanitize.Sanitize(approvedBy), "error", logsanitize.Sanitize(err.Error()))
 		return ReallocationOutcome{}, err
 	}
-	uc.logger.InfoContext(ctx, "act: labor reallocation executed", "proposalId", r.ProposalId(), "associateId", logsanitize.Sanitize(assigned.AssociateId), "pathId", logsanitize.Sanitize(assigned.PathId), "approvedBy", logsanitize.Sanitize(approvedBy))
+	uc.logger.InfoContext(ctx, "act: labor reallocation executed", "proposalId", logsanitize.Sanitize(r.ProposalId()), "associateId", logsanitize.Sanitize(assigned.AssociateId), "pathId", logsanitize.Sanitize(assigned.PathId), "approvedBy", logsanitize.Sanitize(approvedBy))
 	return ReallocationOutcome{
 		ProposalId:   r.ProposalId(),
 		AssociateId:  assigned.AssociateId,

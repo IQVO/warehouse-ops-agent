@@ -137,6 +137,7 @@ func TestLaborReallocationOutlook_NotUnderstaffedIsAnEmptyAnswer(t *testing.T) {
 		t.Fatalf("call: %v %+v", err, res)
 	}
 	generic := res.StructuredContent.(map[string]any)
+	generic = plainJSON(generic) // numbers as float64 (go-sdk 1.9)
 	if moves, _ := generic["moves"].([]any); len(moves) != 0 {
 		t.Fatalf("moves = %v, want none", moves)
 	}

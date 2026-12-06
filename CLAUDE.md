@@ -16,19 +16,24 @@ LLM reasoner behind that layer (ADR 0004).
 
 ## Hard rules (each one is CI-enforced or paid for by an incident)
 
-- **WRITE CAPABILITY = the two act slices ONLY (ADR-0027, ADR-0029) — architecture rule, never
+- **WRITE CAPABILITY = the three act slices ONLY (ADR-0027, ADR-0029, ADR-0035) — architecture rule, never
 
-The act slice's propose response also carries an advisory, read-only `exceptionContext` from exception-management over A2A (ADR 0028, opt-in `EXCEPTION_MANAGEMENT_A2A_URL`); the a2a adapter holds exactly three clients (release, exception context, labor assignment), the second implements only `ExceptionContext.OpenExceptions`, and it never gates or alters minting. Every MCP tool declares a `com.warehouse/authority` level (L1 read, L2 recommend; ADR-0029). A2A carries delegation only; the fleet rule is `.claude/rules/fleet/a2a.md`.
-  widen it.** The two writes are `release_next_work`
+The act slice's propose response also carries an advisory, read-only `exceptionContext` from exception-management over A2A (ADR 0028, opt-in `EXCEPTION_MANAGEMENT_A2A_URL`); the a2a adapter holds exactly four clients (release, exception context, labor assignment, appointment reschedule), the second implements only `ExceptionContext.OpenExceptions`, and it never gates or alters minting. Every MCP tool declares a `com.warehouse/authority` level (L1 read, L2 recommend; ADR-0029). A2A carries delegation only; the fleet rule is `.claude/rules/fleet/a2a.md`. Every delegation runs under the control envelope
+(ADR 0037: goal id, hop and deadline in the message metadata, two hops at most, a
+repeat guard and a peer breaker; `warehouse.goal.id`/`warehouse.goal.hop` on the span).
+  widen it.** The three writes are `release_next_work`
   (`POST /act/release-next-work/{proposals,approvals}`, delegated to
   wes-work-planning, opt-in via `WES_WORK_PLANNING_A2A_URL`) and `assign_labor`
-  (`POST /labor-reallocation/proposals` and `.../{proposalId}/approve`,
+  (`POST /labor-reallocation/proposals` and `.../{proposalId}/approvals`,
   ADR-0029, delegated to workforce-management, opt-in via
   `WORKFORCE_MANAGEMENT_A2A_URL`, which also needs
-  `WORKFORCE_MANAGEMENT_MCP_ENDPOINT`). Both are human-confirmed (HMAC
+  `WORKFORCE_MANAGEMENT_MCP_ENDPOINT`) and `reschedule_appointment`
+  (`POST /yard-dock/reschedule/proposals` and `.../{proposalId}/approvals`, ADR-0035, delegated to
+  dock-scheduling's `book_or_reschedule_appointment`, opt-in via `DOCK_SCHEDULING_A2A_URL`, which also needs the
+  dock MCP endpoint). All three are human-confirmed (HMAC
   confirmation token), REST-only (never an MCP tool, never reachable by the LLM).
   `internal/architecture/zerowrite/act_slice_test.go` pins exactly those
-  two slices; `RevokeReservation`/`CompleteTask` stay
+  three slices; `RevokeReservation`/`CompleteTask` stay
   recommendation-only. Everything below about "zero write" still holds for
   every other surface, and the two original zerowrite tests are unchanged.
   The original v1 rule, kept for the surfaces it still governs: No
@@ -36,7 +41,7 @@ The act slice's propose response also carries an advisory, read-only `exceptionC
   and every tool on this agent's own MCP server is `ReadOnlyHint: true`.
   `internal/architecture/zerowrite/zerowrite_test.go` (part of `make arch-test`
   and CI's `arch-test` job) fails the build the moment either surface grows
-  write capability. Outside the two act-slice ports (ADR-0027, ADR-0029) there is no
+  write capability. Outside the three act-slice ports (ADR-0027, ADR-0029, ADR-0035) there is no
   write verb here and you must not add one. A future write slice
   needs an authorization gate + explicit human confirmation first
   (`docs/docs/mcp/governance-note.md`).
@@ -52,7 +57,10 @@ The act slice's propose response also carries an advisory, read-only `exceptionC
   it belongs in a bounded-context repo (ADR 0001), not here.
 - **The LLM reasoner's only actuators are allow-listed MCP read tools**
   (`LLM_TOOL_ALLOWLIST`). It must never gain a raw HTTP client, DB handle or
-  shell. An unrecognized `LLM_MODE` is a startup error, never a silent
+  shell. At startup every entry must resolve, in the pinned fleet capability
+  graph, to a route that needs no confirmation (ADR 0036;
+  `cmd/agent/reasoner_graph.go` holds the exception list, which may only
+  shrink). An unrecognized `LLM_MODE` is a startup error, never a silent
   fallback to `off`.
 - **Untrusted input is rejected, never defaulted.** Unknown enum values (MCP
   args, REST params, the LLM's `submit_plan`) are rejected explicitly.
@@ -63,17 +71,20 @@ The act slice's propose response also carries an advisory, read-only `exceptionC
   no Kafka I/O today. Any future Kafka message must be a CloudEvents 1.0 event:
   no flat envelope, no dual-write/dual-read, no envelope toggle. Full standard:
   `.claude/rules/events-cloudevents.md` — read it BEFORE adding any Kafka code.
-- **No OpenAPI/AsyncAPI spec, by design.** The REST + MCP surface is documented
-  by hand in `docs/docs/api/http-routes.md` (every REST route) and
-  `docs/docs/mcp/tools.md` (every MCP tool), summarised in
-  `docs/docs/api-surface.md`; the code is authoritative if they
-  drift. If asked to "add OpenAPI docs", check whether the ask belongs in an
-  upstream repo.
-- **Tests: no env-var skip gates.** No `-tags=integration` test exists today
-  (no file carries `//go:build integration`); reasoner tests use a fake
-  Anthropic server. A future live-Anthropic test must sit behind the
-  `integration` build tag (ADR 0004); every other integration-style test must
-  use testcontainers.
+- **`apis/openapi.yaml` is the REST contract** (every router route, RFC 9457
+  problem+json errors); no AsyncAPI, since there is no Kafka I/O. CI's
+  `api-lint` lints it with `.spectral.yaml` (fleet REST guideline, no
+  exemptions: every act POST takes an `Idempotency-Key`, ADR 0030; the
+  deprecated `.../approve` alias is served but kept out of the spec, ADR 0031) and
+  `docs-api-drift` fails when the generated `docs/docs/api-reference/rest/`
+  is stale. A route change updates router, spec and the regenerated reference
+  (`npm run gen-api-docs warehouse-ops-agent` in `docs/`) in one PR. MCP tools
+  stay hand-documented in `docs/docs/mcp/tools.md`.
+- **Tests: no env-var skip gates.** The `-tags=integration` tests boot real
+  MCP Streamable HTTP endpoints in-process (never an env var or `t.Skip`);
+  reasoner tests use a fake Anthropic server. A future live-Anthropic test
+  must sit behind the `integration` build tag (ADR 0004); an integration test
+  that needs Postgres or Kafka must use testcontainers.
   Unit tests use fakes — no DB, no live MCP. Coverage gate is 90%.
 
 ## Commands
@@ -81,9 +92,10 @@ The act slice's propose response also carries an advisory, read-only `exceptionC
 ```bash
 make check-fast   # agent Stop-hook gate: fmt-check vet arch-test + tests of changed pkgs. Run before saying "done"
 make check        # fmt-check vet build lint test (fast pre-commit bundle)
-make check-all    # check + coverage (90% gate) + arch-test (pre-push gate)
+make check-all    # check + coverage (90% gate) + arch-test + bdd (pre-push gate)
 make mutation-fast  # gremlins over ./internal/domain — CI's blocking job, NOT in check-all
 make vuln           # govulncheck — also NOT in check-all
+make api-lint       # Spectral over apis/openapi.yaml (CI job api-lint)
 make guide-lint     # agent-guide sensor (this file, rules, skills)
 lefthook install    # once, to activate git hooks
 ```
@@ -100,6 +112,14 @@ lefthook install    # once, to activate git hooks
   and review commands. ADRs: `docs/docs/adr/`.
 
 Fleet-wide rules: `.claude/rules/fleet/*.md` (canonical in IQVO/warehouse-docs `agents/fleet/`; never hand-edit).
+
+Harness: `HARNESS.md` (what each CI job and local gate runs, and why) and `INCIDENTS.md` (the fleet incident log: every escaped failure and the guard that now catches it).
+
+<!-- harness:system-assets:start (generated by tools/migrate_v4.py in warehouse-harness-template; do not hand-edit) -->
+## System assets: every contract change produces a new asset
+
+A change to a REST API, an event (channel, type, payload), an MCP tool, an A2A skill, or a call this context makes or an event it consumes is only done when the release that carries it has its folder `system/<version>/` on develop. Order: merge the change, release, deploy, then build the folder with the `system-assets-release` skill and PR it. Update `system/interactions.overlay.yaml` in the SAME PR as the integration change. The fleet `harness-health` report flags a release without its folder.
+<!-- harness:system-assets:end -->
 
 <!-- harness:scoped-rules:start (generated by tools/migrate_v3.py in warehouse-harness-template; do not hand-edit) -->
 ## Scoped rules and harness

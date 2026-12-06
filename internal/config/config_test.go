@@ -271,6 +271,41 @@ func TestLoad_NetworkFleetEndpoints_DefaultAndRead(t *testing.T) {
 	}
 }
 
+// TestLoad_YardEndpoints_OffByDefaultAndRead covers the two ADR-0032 yard
+// upstream endpoints: unset means not configured (the yard is OFF), and a
+// set value reaches its config field verbatim.
+func TestLoad_YardEndpoints_OffByDefaultAndRead(t *testing.T) {
+	cases := map[string]func(Config) string{
+		"DOCK_SCHEDULING_MCP_ENDPOINT": func(c Config) string { return c.DockScheduling.Endpoint },
+		"YARD_MANAGEMENT_MCP_ENDPOINT": func(c Config) string { return c.YardManagement.Endpoint },
+	}
+	for env, read := range cases {
+		t.Run(env, func(t *testing.T) {
+			t.Setenv(env, "")
+			if got := read(mustLoad(t)); got != "" {
+				t.Errorf("an unset endpoint must stay empty (= not configured), got %q", got)
+			}
+			want := "http://" + env + ".example:8090/mcp"
+			t.Setenv(env, want)
+			if got := read(mustLoad(t)); got != want {
+				t.Errorf("endpoint = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// TestLoad_DefaultToolAllowListNamesNoYardTool: ADR 0032 leaves the
+// default reasoner allow-list unchanged, so the yard stays invisible to the
+// model until an operator lists its read tools.
+func TestLoad_DefaultToolAllowListNamesNoYardTool(t *testing.T) {
+	t.Setenv("LLM_TOOL_ALLOWLIST", "")
+	for _, entry := range mustLoad(t).LLM.ToolAllowList {
+		if strings.HasPrefix(entry, "dock-scheduling/") || strings.HasPrefix(entry, "yard-management/") {
+			t.Errorf("the default allow-list must name no yard tool, got %q", entry)
+		}
+	}
+}
+
 func TestLoad_Act_UnsetIsNotConfiguredWithDefaultTTL(t *testing.T) {
 	t.Setenv("WES_WORK_PLANNING_A2A_URL", "")
 	t.Setenv("APPROVAL_SIGNING_KEY", "")
@@ -387,6 +422,47 @@ func TestLoad_WorkforceManagementA2AURL_MalformedIsAStartupError(t *testing.T) {
 			continue
 		}
 		if !strings.Contains(err.Error(), "WORKFORCE_MANAGEMENT_A2A_URL") {
+			t.Errorf("%q: error %q does not name the variable", bad, err)
+		}
+	}
+}
+
+func TestLoad_DockSchedulingA2AURL_UnsetMeansOff(t *testing.T) {
+	t.Setenv("DOCK_SCHEDULING_A2A_URL", "")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.DockSchedulingA2AURL != "" {
+		t.Fatalf("DockSchedulingA2AURL = %q, want empty (the reschedule act off)", cfg.DockSchedulingA2AURL)
+	}
+}
+
+func TestLoad_DockSchedulingA2AURL_ReadsAValidURL(t *testing.T) {
+	for _, want := range []string{
+		"http://dock-scheduling-a2a.warehouse-systems.svc.cluster.local:8093/",
+		"https://warehouse.example.com/api/a2a/dock-scheduling",
+	} {
+		t.Setenv("DOCK_SCHEDULING_A2A_URL", want)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatalf("%q: Load: %v", want, err)
+		}
+		if cfg.DockSchedulingA2AURL != want {
+			t.Errorf("DockSchedulingA2AURL = %q, want %q", cfg.DockSchedulingA2AURL, want)
+		}
+	}
+}
+
+func TestLoad_DockSchedulingA2AURL_MalformedIsAStartupError(t *testing.T) {
+	for _, bad := range []string{"dock-scheduling-a2a:8093", "/api/a2a/dock-scheduling", "ftp://dock-scheduling/", "http://", "not a url"} {
+		t.Setenv("DOCK_SCHEDULING_A2A_URL", bad)
+		_, err := Load()
+		if err == nil {
+			t.Errorf("DOCK_SCHEDULING_A2A_URL=%q: Load succeeded, want a startup error (never silently disabled)", bad)
+			continue
+		}
+		if !strings.Contains(err.Error(), "DOCK_SCHEDULING_A2A_URL") {
 			t.Errorf("%q: error %q does not name the variable", bad, err)
 		}
 	}

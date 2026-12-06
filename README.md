@@ -13,7 +13,7 @@ and persists no domain state; its "domain" layer is decision **policy**
 (correlation rules over facts read from the upstream contexts, plus a
 runtime-signals classifier over Prometheus/Loki telemetry).
 
-It holds an outbound MCP client for twenty-six contexts: the five original ones
+It holds an outbound MCP client for twenty-eight contexts: the five original ones
 (`wes-work-planning`, `fulfillment-execution`, `workforce-management`,
 `facility-layout`, `inventory-storage`) and two second-wave ones
 (`labor-performance`, `order-management`,
@@ -31,7 +31,7 @@ daily brief and has three more read tools wired but unconsumed
 `product-master` (read+write server, eight tools, contract pinned to its published tool
 registry; only the read tool `list_products` is called) feeds the master-data gaps report
 ([ADR 0020](./docs/docs/adr/0020-product-master-mcp-client-and-master-data-gaps.md));
-in the kind cluster warehouse-infra sets `PRODUCT_MASTER_MCP_ENDPOINT` to
+in the k3s cluster warehouse-infra (`helm-values/warehouse-ops-agent.yaml`) sets `PRODUCT_MASTER_MCP_ENDPOINT` to
 `product-master-mcp:8090/mcp`, so the report is live there.
 `inbound-receiving` (read-only server, contract pinned to its published tool
 registry) feeds the inbound outlook
@@ -131,9 +131,9 @@ internal/
     inbound/
       http/                           chi router (13 GET routes, see below)
       mcp/                            this agent's own MCP server (up
-                                        to 10 read-only tools)
+                                        to 13 read-only tools)
     outbound/mcpclient/             one thin, schema-typed MCP client per
-                                     upstream context (12), Streamable HTTP
+                                     upstream context (28), Streamable HTTP
     outbound/httpclient/            the otelhttp-instrumented http.Client
                                      every outbound adapter uses
     outbound/restclient/            console-bff REST clients: 4 OLTP APIs
@@ -229,8 +229,13 @@ Plus:
   `POST /labor-reallocation/...` answers 503. Set (it also needs
   `WORKFORCE_MANAGEMENT_MCP_ENDPOINT`, or startup aborts) =
   `POST /labor-reallocation/proposals` ranks at most three moves and
-  `POST /labor-reallocation/proposals/{proposalId}/approve` delegates ONE
-  human-approved move. The read-only MCP tool `labor_reallocation_outlook`
+  `POST /labor-reallocation/proposals/{proposalId}/approvals` delegates ONE
+  human-approved move (the old `.../approve` path is a deprecated alias until
+  2027-02-10, ADR 0031). Every act POST needs an `Idempotency-Key` header
+  (ADR 0030); each problem type it can answer has a replay class (ADR 0033):
+  FINAL and OUTCOME refusals (and every success) are stored and replayed
+  under the same key, RETRYABLE ones (a propose the peers' current state
+  does not support) release the key so the same key retries. The read-only MCP tool `labor_reallocation_outlook`
   (authority L2, no token) needs only the MCP endpoint. The same
   `APPROVAL_TTL` / `APPROVAL_SIGNING_KEY` apply.
 - **Advisory exception context (opt-in, ADR 0028):**
@@ -295,7 +300,10 @@ deterministic path already uses) is invoked through the same `mcpclient`
 sessions as everything else, every call schema-validated
 upstream and logged as `llm.tool_call`. It answers only through a
 `submit_plan` tool whose schema is the policy package's closed action
-vocabulary; `policy.ValidatePlan` rejects anything else.
+vocabulary; `policy.ValidatePlan` rejects anything else. For the two yard
+upstreams (`dock-scheduling`, `yard-management`, off unless their endpoints are
+set, ADR 0032) the allow-list is held to each upstream's pinned read tools:
+naming a yard write tool aborts boot.
 
 Env: `ANTHROPIC_API_KEY` (required unless `off`; startup fails loudly
 otherwise), `LLM_MODEL` (default `claude-sonnet-4-5`), `LLM_TIMEOUT`
@@ -305,7 +313,7 @@ is a startup error, never a silent `off`.
 ## Helm chart
 
 `charts/warehouse-ops-agent` deploys the agent image
-(`ghcr.io/iqvo/warehouse-ops-agent`) to the `warehouse` kind cluster: one
+(`ghcr.io/iqvo/warehouse-ops-agent`) to the k3s cluster (kube context `k3s-multipass`; kind is banned in warehouse-infra, its ADR 0011): one
 replica, a dedicated service account, and a non-root pod (`runAsNonRoot`,
 `runAsUser` 1000, no privilege escalation). Two CI jobs gate it: `helm-lint`
 runs `ct lint --charts charts/warehouse-ops-agent` and `chart-tests` runs the
@@ -335,7 +343,7 @@ Configuration below) and an `ANTHROPIC_API_KEY` in the environment.
 
 ## Status
 
-Shipped on `develop` (all read-only, recommendations-only):
+Shipped on `develop` (read-only recommendations, plus the two opt-in, human-gated act slices at the end of this list):
 
 - **E3 daily brief** — `GET /daily-brief`, `get_daily_brief`,
   `list_open_exceptions`: backlog (wes), staffing gap (workforce-management),
@@ -368,7 +376,7 @@ Shipped on `develop` (all read-only, recommendations-only):
   whose declared and measured dimensions disagree (product-master's own
   discrepancy flag), read through `list_products`. Off (503 / tool absent)
   unless `PRODUCT_MASTER_MCP_ENDPOINT` is set; warehouse-infra sets it in the
-  kind cluster.
+  k3s cluster.
 - **Inbound outlook** (ADR 0021) — `GET /inbound-outlook` /
   `get_inbound_outlook` (no arguments): ASNs awaiting arrival (Registered;
   `overdue` once their own expected arrival has passed), dock appointments in
@@ -386,7 +394,21 @@ Shipped on `develop` (all read-only, recommendations-only):
   Off (503 / tools absent) unless `NETWORK_INVENTORY_PLANNING_MCP_ENDPOINT`
   is set.
 
-No write path exists (see the
+- **Act slice 1: release the next work unit** (ADR 0027) —
+  `POST /act/release-next-work/proposals` (reads only, mints a confirmation
+  token) and `POST /act/release-next-work/approvals` (consumes the token,
+  delegates `release_next_work` to wes-work-planning over A2A). Off (503) unless
+  `WES_WORK_PLANNING_A2A_URL` is set.
+- **Act slice 2: labor reallocation** (ADR 0029) —
+  `POST /labor-reallocation/proposals` and
+  `POST /labor-reallocation/proposals/{proposalId}/approvals` (delegates ONE move
+  to workforce-management's `assign_labor` over A2A), plus the token-less
+  `labor_reallocation_outlook` MCP tool. Off (503) unless
+  `WORKFORCE_MANAGEMENT_A2A_URL` is set.
+
+Those four REST routes are the only writes, REST-only, never an MCP tool,
+never reachable by the LLM; the gate is an HMAC confirmation token, not caller
+authentication (see the
 [governance note](./docs/docs/mcp/governance-note.md)).
 
 ## Observability
