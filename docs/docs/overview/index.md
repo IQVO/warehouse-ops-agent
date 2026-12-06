@@ -56,7 +56,7 @@ import of any sibling's internal packages:
 
 | Upstream context | Read tools the client implements | Consumed today by |
 |---|---|---|
-| `wes-work-planning` | `get_backlog_telemetry`, `get_rebalance_recommendation` | daily brief, flow balance |
+| `wes-work-planning` | `peek_backlog_telemetry`, `peek_rebalance_recommendation` | daily brief, flow balance |
 | `fulfillment-execution` | `get_queue_status`, `diagnose_stuck_tasks` | daily brief, flow balance |
 | `workforce-management` | `get_staffing_gap` | daily brief, flow balance (`get_staffing_gap`) |
 | `facility-layout` | `list_sites`, `estimate_travel_distance` | daily brief (`list_sites`), explain travel factor |

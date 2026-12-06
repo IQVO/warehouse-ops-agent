@@ -91,7 +91,7 @@ sequenceDiagram
     else wired
         IN->>UC: Execute buildingId, shiftId, pathId
         UC->>MC: GetRebalanceRecommendation
-        MC->>UP: wes-work-planning get_rebalance_recommendation
+        MC->>UP: wes-work-planning peek_rebalance_recommendation
         UP-->>MC: recommendation or error
         UC->>P: ParseRebalanceAction
         alt unknown action

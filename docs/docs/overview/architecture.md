@@ -153,7 +153,7 @@ sequenceDiagram
   participant A as Anthropic reasoner
   C->>R: GET /flow-balance/{pathId}?buildingId&shiftId
   R->>U: Execute(buildingId, shiftId, pathId)
-  U->>W: get_rebalance_recommendation
+  U->>W: peek_rebalance_recommendation
   U->>F: get_staffing_gap
   U->>E: diagnose_stuck_tasks withinSeconds 900
   U->>P: Decide
