@@ -11,6 +11,7 @@ import (
 
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -201,6 +202,8 @@ func (uc *ReleaseWork) Approve(ctx context.Context, token string) (ReleaseOutcom
 		uc.logger.WarnContext(ctx, "act: confirmation token replay refused", keyPathID, logsanitize.Sanitize(p.PathId), "nonce", logsanitize.Sanitize(p.Nonce))
 		return ReleaseOutcome{}, ErrTokenAlreadyUsed
 	}
+	// The delegation is a goal of its own, named for nobody (the release proposal has no id).
+	ctx = controlenvelope.WithContext(ctx, controlenvelope.New("release-"+controlenvelope.NewGoalID(), time.Now()))
 	released, err := uc.releaser.ReleaseNextWork(ctx, p.PathId)
 	if err != nil {
 		uc.logger.WarnContext(ctx, "act: release_next_work delegation failed", keyPathID, logsanitize.Sanitize(p.PathId), "nonce", logsanitize.Sanitize(p.Nonce), "error", logsanitize.Sanitize(err.Error()))
