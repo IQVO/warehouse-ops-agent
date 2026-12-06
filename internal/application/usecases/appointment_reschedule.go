@@ -9,6 +9,7 @@ import (
 
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
 
@@ -133,6 +134,8 @@ func (uc *AppointmentReschedule) Approve(ctx context.Context, proposalId, token,
 		uc.logger.WarnContext(ctx, "act: appointment reschedule token replay refused", "proposalId", logsanitize.Sanitize(r.ProposalId()))
 		return RescheduleOutcome{}, ErrTokenAlreadyUsed
 	}
+	// The delegation is a goal named after the proposal (see labor_reallocation.go).
+	ctx = controlenvelope.WithContext(ctx, controlenvelope.New(r.ProposalId(), time.Now()))
 	done, err := uc.rescheduler.RescheduleAppointment(ctx, ports.RescheduleAppointmentRequest{
 		AppointmentId: r.AppointmentId, DoorCode: r.DoorCode, WindowStart: r.WindowStart, WindowEnd: r.WindowEnd, ExpectedVersion: r.ExpectedVersion,
 		IdempotencyKey: RescheduleIdempotencyKey(r.ProposalId()), ProposalId: r.ProposalId(), ApprovedBy: approvedBy, AgentId: YardDockAgentId,

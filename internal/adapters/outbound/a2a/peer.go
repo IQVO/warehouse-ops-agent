@@ -98,7 +98,7 @@ func newPeer(baseURL string, httpClient *http.Client, timeout time.Duration, unr
 		httpClient = httpclient.New(timeout)
 	}
 	return &peer{baseURL: strings.TrimRight(baseURL, "/"), http: httpClient, unreachable: unreachable,
-		breaker: newPeerBreaker(BreakerInterval, BreakerOpen), now: time.Now}
+		breaker: newPeerBreaker(BreakerInterval, BreakerOpen, "a2a-peer:"+baseURL), now: time.Now}
 }
 
 func (p *peer) fail(format string, args ...any) error {

@@ -3,15 +3,18 @@ package a2a
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	a2asrv "github.com/a2aproject/a2a-go/v2/a2asrv"
+	"github.com/sony/gobreaker/v2"
 	"go.opentelemetry.io/otel"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
@@ -54,7 +57,7 @@ func capturingAgent(t *testing.T, envelope any, got func(*a2a.Message)) *httptes
 func testPeer(t *testing.T, baseURL string, breakerInterval, breakerOpen time.Duration) *peer {
 	t.Helper()
 	return &peer{baseURL: strings.TrimRight(baseURL, "/"), http: &http.Client{Timeout: 5 * time.Second},
-		unreachable: errors.New("peer unreachable"), breaker: newPeerBreaker(breakerInterval, breakerOpen),
+		unreachable: errors.New("peer unreachable"), breaker: newPeerBreaker(breakerInterval, breakerOpen, "a2a-peer:test"),
 		now: func() time.Time { return fixedNow }}
 }
 
@@ -196,5 +199,42 @@ func TestEnvelopeFrom_ReturnsTheCarriedEnvelope(t *testing.T) {
 	fresh := EnvelopeFrom(context.Background(), fixedNow)
 	if fresh.GoalID == e.GoalID || fresh.Hop != 0 || fresh.Deadline != fixedNow.Add(controlenvelope.GoalDeadline) {
 		t.Fatalf("a context without an envelope gets a fresh root: %+v", fresh)
+	}
+}
+
+type recordingStates struct {
+	mu     sync.Mutex
+	states []string
+}
+
+func (r *recordingStates) SetState(dependency string, state int64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.states = append(r.states, fmt.Sprintf("%s=%d", dependency, state))
+}
+
+func TestPeerBreaker_ReportsItsStateChanges(t *testing.T) {
+	rec := &recordingStates{}
+	SetPeerBreakerRecorder(rec)
+	t.Cleanup(func() { SetPeerBreakerRecorder(nil) })
+	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) }))
+	t.Cleanup(hs.Close)
+	p := testPeer(t, hs.URL, 200*time.Millisecond, 40*time.Millisecond)
+	ctx := WithEnvelope(context.Background(), controlenvelope.New("goal-m", fixedNow))
+	for i := 0; i < BreakerFailures; i++ {
+		if _, err := p.ask(ctx, releaseSkill, map[string]any{"pathId": "P" + strings.Repeat("y", i+1)}); err == nil {
+			t.Fatalf("call %d must fail on the card fetch", i+1)
+		}
+	}
+	rec.mu.Lock()
+	defer rec.mu.Unlock()
+	var opened bool
+	for _, s := range rec.states {
+		if strings.HasPrefix(s, "a2a-peer:") && strings.HasSuffix(s, "="+fmt.Sprint(int64(gobreaker.StateOpen))) {
+			opened = true
+		}
+	}
+	if !opened {
+		t.Fatalf("the breaker's open state must reach the recorder under the peer's dependency label: %v", rec.states)
 	}
 }

@@ -35,6 +35,7 @@ import (
 	gobreaker "github.com/sony/gobreaker/v2"
 
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/httpclient"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 	"github.com/claudioed/warehouse-ops-agent/internal/resilience"
 )
@@ -228,6 +229,11 @@ type submitPlanInput struct {
 
 // Reason runs the tool-use loop and returns the Plan the model submitted.
 func (r *Reasoner) Reason(ctx context.Context, brief ports.Brief) (ports.Plan, error) {
+	// One reasoning run is one goal: its tool calls share the control envelope's
+	// budget and repeat guard (ADR 0037); a caller that already carries a goal keeps it.
+	if _, ok := ctx.Value(controlenvelope.ContextKey()).(*controlenvelope.Envelope); !ok {
+		ctx = controlenvelope.WithContext(ctx, controlenvelope.New(controlenvelope.NewGoalID(), time.Now()))
+	}
 	ctx, cancel := context.WithTimeout(ctx, r.cfg.Timeout)
 	defer cancel()
 

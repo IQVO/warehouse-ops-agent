@@ -6,8 +6,11 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 )
 
 type gapIn struct {
@@ -90,5 +93,35 @@ func TestToolInvoker_UpstreamErrorIsSurfaced(t *testing.T) {
 	}
 	if _, errs := inv.Specs(context.Background()); len(errs) != 1 {
 		t.Fatalf("discovery failure must be reported, got %v", errs)
+	}
+}
+
+// The control envelope (ADR 0037) bounds the model's tool calls: budget and
+// repeat guard are judged before the wire, so the unreachable endpoint here
+// is only what the admitted calls fail on.
+func TestToolInvoker_BudgetAndRepeatGuard(t *testing.T) {
+	inv := NewToolInvoker(
+		map[string]*Session{"wfm": New(Config{Name: "wfm", Endpoint: "http://127.0.0.1:1"})},
+		map[string][]string{"wfm": {"get_staffing_gap"}},
+	)
+	env := controlenvelope.New("goal-invoker", time.Now())
+	env.ToolBudget = 3
+	ctx := controlenvelope.WithContext(context.Background(), env)
+	if _, err := inv.Invoke(ctx, "wfm", "get_staffing_gap", map[string]any{"a": "1"}); err == nil {
+		t.Fatal("the first call reaches the wire and fails on the unreachable endpoint")
+	}
+	if _, err := inv.Invoke(ctx, "wfm", "get_staffing_gap", map[string]any{"a": "1"}); err == nil || !strings.Contains(err.Error(), "already called with these arguments") {
+		t.Fatalf("the identical call must be refused by the repeat guard, got %v", err)
+	}
+	for _, a := range []string{"2", "3"} {
+		if _, err := inv.Invoke(ctx, "wfm", "get_staffing_gap", map[string]any{"a": a}); err == nil {
+			t.Fatalf("call a=%s must reach the wire and fail there", a)
+		}
+	}
+	if _, err := inv.Invoke(ctx, "wfm", "get_staffing_gap", map[string]any{"a": "4"}); err == nil || !strings.Contains(err.Error(), "tool-call budget") {
+		t.Fatalf("the fourth call must be refused by the budget, got %v", err)
+	}
+	if env.ToolCalls() != 3 {
+		t.Fatalf("spent %d calls, want 3", env.ToolCalls())
 	}
 }

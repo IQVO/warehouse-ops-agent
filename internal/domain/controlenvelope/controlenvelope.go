@@ -8,6 +8,8 @@ package controlenvelope
 
 import (
 	"cmp"
+	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -134,4 +136,36 @@ func (e *Envelope) Record(key string) {
 // Metadata is the wire form carried in the message metadata.
 func (e *Envelope) Metadata() map[string]any {
 	return map[string]any{MetaGoalID: e.GoalID, MetaHop: e.Hop, MetaDeadline: e.Deadline.UTC().Format(time.RFC3339)}
+}
+
+// NewGoalID is a fresh, unguessable goal id for a goal nobody named: the
+// act slices name theirs after the proposal, a caller without an envelope
+// gets one of these.
+func NewGoalID() string {
+	b := make([]byte, 8)
+	// crypto/rand.Read never returns an error (Go 1.24+ panics instead), so there is
+	// no failure branch to leave uncovered.
+	_, _ = rand.Read(b)
+	return "goal-" + hex.EncodeToString(b)
+}
+
+type contextKey struct{}
+
+// ContextKey is the carrier's key, for a caller that must know whether a goal is
+// already carried before it starts one of its own.
+func ContextKey() any { return contextKey{} }
+
+// WithContext carries a goal's envelope through the call chain: the use
+// case that starts a goal puts it here, every adapter that spends the goal
+// (a delegation, a tool call) reads it.
+func WithContext(ctx context.Context, e *Envelope) context.Context {
+	return context.WithValue(ctx, contextKey{}, e)
+}
+
+// FromContext is the envelope the context carries, or a fresh root goal.
+func FromContext(ctx context.Context, now time.Time) *Envelope {
+	if e, ok := ctx.Value(contextKey{}).(*Envelope); ok && e != nil {
+		return e
+	}
+	return New(NewGoalID(), now)
 }

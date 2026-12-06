@@ -2,13 +2,12 @@ package a2a
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"time"
 
 	"github.com/sony/gobreaker/v2"
 
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
+	"github.com/claudioed/warehouse-ops-agent/internal/resilience"
 )
 
 // Peer breaker policy (fleet rule a2a.md, control envelope): open after three
@@ -22,41 +21,38 @@ const (
 // peerCircuitAttr marks a span whose call the breaker refused.
 const peerCircuitAttr = "warehouse.peer.circuit"
 
-type envelopeKey struct{}
+// peerBreakerRecorder receives every peer breaker's state changes once the
+// wiring sets it; read at transition time, so a recorder set after the peers
+// were built still sees their changes. nil is the documented no-op.
+var peerBreakerRecorder resilience.StateRecorder
 
-// WithEnvelope carries a goal's control envelope through the call chain. The
-// A2A transport reads it; a caller that passes none gets a fresh root per
-// ask (hop 1 on the wire), so every delegation carries the envelope anyway.
+// SetPeerBreakerRecorder wires the breaker state metric of every peer.
+func SetPeerBreakerRecorder(r resilience.StateRecorder) { peerBreakerRecorder = r }
+
+// WithEnvelope carries a goal's control envelope through the call chain (the
+// domain carrier; kept here for the transport's callers and tests).
 func WithEnvelope(ctx context.Context, e *controlenvelope.Envelope) context.Context {
-	return context.WithValue(ctx, envelopeKey{}, e)
+	return controlenvelope.WithContext(ctx, e)
 }
 
 // EnvelopeFrom is the envelope the context carries, or a fresh root goal.
 func EnvelopeFrom(ctx context.Context, now time.Time) *controlenvelope.Envelope {
-	if e, ok := ctx.Value(envelopeKey{}).(*controlenvelope.Envelope); ok && e != nil {
-		return e
-	}
-	return controlenvelope.New(newGoalID(), now)
-}
-
-func newGoalID() string {
-	b := make([]byte, 8)
-	if _, err := rand.Read(b); err != nil {
-		return "goal-untracked"
-	}
-	return "goal-" + hex.EncodeToString(b)
+	return controlenvelope.FromContext(ctx, now)
 }
 
 // newPeerBreaker is the per-peer circuit breaker over one skill call.
 // Interval is the closed-state window that forgets old failures, Open the
 // time an open breaker waits before it lets one probe through (MaxRequests).
-func newPeerBreaker(interval, open time.Duration) *gobreaker.CircuitBreaker[answer] {
+// dependency labels the state metric.
+func newPeerBreaker(interval, open time.Duration, dependency string) *gobreaker.CircuitBreaker[answer] {
 	return gobreaker.NewCircuitBreaker[answer](gobreaker.Settings{
-		Name: "a2a-peer",
-		// MaxRequests 1: a half-open breaker lets exactly one probe through.
-		MaxRequests: 1,
+		Name:        "a2a-peer",
+		MaxRequests: 1, // a half-open breaker lets exactly one probe through
 		Interval:    interval,
 		Timeout:     open,
 		ReadyToTrip: func(c gobreaker.Counts) bool { return c.ConsecutiveFailures >= BreakerFailures },
+		OnStateChange: func(name string, from, to gobreaker.State) {
+			resilience.RecordStateChange(dependency, peerBreakerRecorder)(name, from, to)
+		},
 	})
 }

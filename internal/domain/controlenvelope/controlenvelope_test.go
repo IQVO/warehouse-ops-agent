@@ -1,10 +1,12 @@
 package controlenvelope
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -130,5 +132,26 @@ func TestRepeatKey_IsThePinnedCanonicalForm(t *testing.T) {
 	}
 	if RepeatKey("p", "s", unmarshalable) != fallback {
 		t.Fatal("the fallback must be deterministic for the same arguments")
+	}
+}
+
+func TestContext_CarriesTheEnvelopeOrStartsAFreshGoal(t *testing.T) {
+	e := New("goal-c", t0)
+	if FromContext(WithContext(context.Background(), e), t0) != e {
+		t.Fatal("the carried envelope must come back as is")
+	}
+	fresh := FromContext(context.Background(), t0)
+	if fresh.Hop != 0 || fresh.Deadline != t0.Add(GoalDeadline) || !strings.HasPrefix(fresh.GoalID, "goal-") || fresh.GoalID == e.GoalID {
+		t.Fatalf("a context without an envelope gets a fresh root: %+v", fresh)
+	}
+	if ContextKey() == nil {
+		t.Fatal("the carrier's key must be usable")
+	}
+	ids := map[string]bool{}
+	for i := 0; i < 64; i++ {
+		ids[NewGoalID()] = true
+	}
+	if len(ids) != 64 {
+		t.Fatalf("goal ids must not repeat: %d distinct of 64", len(ids))
 	}
 }
