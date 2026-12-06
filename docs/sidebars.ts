@@ -99,7 +99,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: 'Development',
       collapsed: false,
-      items: ['development/testing'],
+      items: ['development/testing', 'development/evaluation'],
     },
     {
       type: 'category',
@@ -143,6 +143,7 @@ const sidebars: SidebarsConfig = {
         'adr/0036-reasoner-allow-list-held-to-the-capability-graph',
         'adr/0037-control-envelope-on-delegation',
         'adr/0038-shadow-sampler-and-genai-telemetry',
+        'adr/0039-reasoner-evaluation-suites',
       ],
     },
   ],

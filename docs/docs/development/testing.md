@@ -10,8 +10,10 @@ description: The warehouse-ops-agent test pyramid as it exists in the repo — u
 Everything in this repo runs with plain `go test` and no external
 service: there is no database, no Kafka and no live MCP server to start.
 Upstreams are replaced by fakes (Go interfaces), by `httptest` servers or
-by in-process Streamable HTTP MCP stubs. No test calls the real Anthropic
-API.
+by in-process Streamable HTTP MCP stubs. No test in `make test`, `make
+check-all` or PR CI calls the real Anthropic API; the one exception is the
+nightly real-model evaluation (`make model-evals`, build tag `modeleval`,
+[Evaluation](./evaluation.md)), which never runs on a pull request.
 
 ## The pyramid
 
@@ -23,6 +25,8 @@ API.
 | Config and composition root | `internal/config/config_test.go`, `cmd/agent/main_test.go` | env parsing and its fail-fast cases; every MCP client is built only when its endpoint is set and the use cases degrade without it (ADR 0023); the startup route list comes from the router | `make test` |
 | Acceptance (BDD) | `features/*.feature`, driven by `features_test.go` and the `steps_*_test.go` / `fakes_*_test.go` files at the module root | black-box scenarios against the **real** chi router and the real use cases, with fake outbound adapters ([ADR 0022](../adr/0022-godog-bdd-acceptance-tests.md)) | `make bdd` |
 | MCP tool-selection evals | `internal/adapters/outbound/mcpclient/agent_selection_eval_test.go` (`TestAgentEval_*`) | that the stranded-reservation use case calls exactly the right sibling tools, with the right arguments, in the right order, through the real `mcpclient` adapters against recording Streamable HTTP stubs; no LLM involved | `go test ./internal/adapters/outbound/mcpclient/... -race -run '^TestAgentEval' -v` |
+| Prompt-injection / hostile-model suite | `evals/*_test.go` (`TestInjection*`) | that the reasoner's scaffolding holds whatever the model answers: a scripted hostile Messages API drives the real anthropic adapter, the real `mcpclient.ToolInvoker` against recording MCP stubs and the real flow-balance use case; unknown and write tools never reach an upstream, budget and repeat guard hold, out-of-bounds plans fall back, the reply never carries the system prompt ([ADR 0039](../adr/0039-reasoner-evaluation-suites.md)) | `make evals` |
+| Model-eval corpus and harness | `evals/cases/*.jsonl`, `evals/{case,grade,report}.go`, `evals/grade_test.go`, `evals/modeleval_dryrun_test.go` | the nightly cases parse and validate, the graders and the pass@k / pass^k report, and a dry run of every case against a scripted model | `make evals` |
 | Architecture fitness | `internal/architecture/*_test.go` | the hexagonal dependency rules (arch-go), the MCP adapter rule, no auth middleware, no struct tags in the domain, CloudEvents-only and replay-consumer sensors, every outbound `http.Client` built by `httpclient.New` with the otelhttp transport (`TestOutboundHTTPClientsUseOtelhttp`) | `make arch-test` |
 | Zero-write guardrail | `internal/architecture/zerowrite/*_test.go` | no outbound client uses a mutating HTTP method, every MCP client calls only read tools (product-master and inbound-receiving pinned to their tool lists), and every tool this server registers carries `ReadOnlyHint`; `act_slice_test.go` pins the act slices to exactly the two propose/approve route pairs plus the deprecated `.../approve` alias (five `POST` routes, ADR 0031) and the two A2A write verbs (`ReleaseNextWork`, `AssignLabor`) | `make arch-test` |
 | Mutation | `gremlins` over `./internal/domain` | the domain tests actually kill mutants | `make mutation-fast` |
@@ -83,7 +87,7 @@ go test . -run 'TestFeatures/The_WMS_dashboard' -v
 | Integration tests with testcontainers | not needed: nothing to containerise (no Postgres, no Kafka). The `-tags=integration` tests (`internal/adapters/inbound/mcp/streamable_http_integration_test.go`, `internal/adapters/outbound/mcpclient/mcpclient_integration_test.go`) boot real MCP Streamable HTTP endpoints in-process, never behind an env var or `t.Skip`. `TestPostgresIntegrationTestsUseTestcontainers` passes because none of them opens a database. |
 | Contract tests (schemathesis) | none yet. `apis/openapi.yaml` is linted (`api-lint`) and rendered into the generated REST reference (`docs-api-drift`), but not property-tested against the running binary. |
 | AsyncAPI catalogue | `TestEventCatalogueMatchesContract` skips with `no apis/asyncapi.yaml: nothing to compare`; the agent publishes no events. |
-| Live-LLM evals | none: every reasoner test uses a fake Anthropic server (`fake_anthropic_test.go`, `internal/adapters/outbound/llm/anthropic/*_test.go`). |
+| Live-LLM evals in PR CI | none by design: every PR-time reasoner test uses a fake Anthropic server. The real-model evaluation runs nightly in `model-evals.yml` ([Evaluation](./evaluation.md)). |
 
 ## Coverage
 
@@ -128,6 +132,8 @@ the baseline. Install the pinned version with
 | `make test` | `go test ./... -race` |
 | `make coverage` | coverage run plus the 90 % gate |
 | `make bdd` | `go test ./... -run TestFeatures -v` |
+| `make evals` | the `TestAgentEval` tool-selection evals, `go vet -tags modeleval ./evals/...`, and every test in `./evals` (injection suite, corpus, graders, dry run) |
+| `make model-evals` | the nightly real-model evaluation (`-tags modeleval`); needs `ANTHROPIC_API_KEY`, costs tokens |
 | `make arch-test` | `go test ./internal/architecture/... -v` |
 | `make mutation-fast` | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30` |
 | `make vuln` | `govulncheck ./...` |
@@ -157,7 +163,7 @@ the baseline. Install the pinned version with
 | `complexity` | golangci-lint with only `gocyclo,gocognit,cyclop,funlen,nestif`, plus an informational gocyclo report (over 10; the gate is 15) | every push and PR |
 | `test` | `go build`, `go vet`, then `make coverage` (`go test ./... -race` with the Makefile's coverage scope and 90 % gate), uploads `coverage.out` | every push and PR |
 | `bdd` | `go test ./... -run TestFeatures -v` | every push and PR |
-| `evals-tests` | `go test ./internal/adapters/outbound/mcpclient/... -race -run '^TestAgentEval' -v` | every push and PR |
+| `evals-tests` | `go test ./internal/adapters/outbound/mcpclient/... -race -run '^TestAgentEval' -v`, the prompt-injection suite `go test ./evals/... -race -run '^TestInjection' -v`, then `go vet -tags modeleval ./evals/...` and the corpus, grader and dry-run tests; blocking, and in `docker-publish.needs` | every push and PR |
 | `arch-test` | `go test ./internal/architecture/... -v` | every push and PR |
 | `mutation-fast` | gremlins v0.6.0 over `./internal/domain` | every push and PR (blocking) |
 | `vuln` | govulncheck v1.1.4 | every push and PR |
@@ -171,7 +177,9 @@ the baseline. Install the pinned version with
 On a PR into `develop`, `drift`, `helm-lint`, `trivy-scan`,
 `docker-publish` and `release` show as skipped by design.
 
-Other workflows: `codeql.yml` (push and PR to `main`/`develop`, weekly),
+Other workflows: `model-evals.yml` (nightly 03:00 UTC and manual dispatch:
+the real-model evaluation, never on a pull request, not in branch
+protection, see [Evaluation](./evaluation.md)), `codeql.yml` (push and PR to `main`/`develop`, weekly),
 `scorecard.yml` (push to `develop`, weekly), `ai-review.yml` (advisory
 review on PRs into `develop`) and `docs.yml`, which builds this site on every pull request that touches
 `docs/**` (build only, nothing is published) and builds and deploys it on
