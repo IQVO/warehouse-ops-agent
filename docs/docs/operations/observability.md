@@ -122,7 +122,7 @@ only in logs.
 |---|---|---|---|
 | the chi route pattern, e.g. `/daily-brief`, `/flow-balance/{pathId}`, `/mcp` | server | otelchi's standard HTTP attributes | `otelchi.Middleware` with `WithChiRoutes` (`router.go`) |
 | `mcp.tool <name>`, e.g. `mcp.tool get_daily_brief` | internal | `mcp.tool.name`; status `Error` with the message when the tool fails | `addTool` in `internal/adapters/inbound/mcp/tools.go` |
-| `llm.tool_call` | internal | `llm.tool_call.upstream`, `llm.tool_call.tool`; status `Error` on a refusal or a failed call | `executeToolCall` in `internal/adapters/outbound/llm/anthropic/reasoner.go` |
+| `llm.tool_call` | internal | `llm.tool_call.upstream`, `llm.tool_call.tool`; status `Error` on a refusal or a failed call | `executeToolCall` in `internal/adapters/outbound/llm/anthropic/reasoner_tool_calls.go`; a never-offered tool (no upstream attribute, the model-supplied name sanitized and cut at 64 characters) in `refuseUnknownTool`, `plan_screen.go` ([ADR 0039](../adr/0039-reasoner-evaluation-suites.md)) |
 | `HTTP GET`, `HTTP POST`, `HTTP DELETE` (otelhttp's default name) | client | otelhttp's standard HTTP client attributes (method, URL, server address, status code) | every outbound call: the MCP clients, the console-bff REST clients, the Prometheus and Loki readers and the Anthropic reasoner, all built by `httpclient.New` in `internal/adapters/outbound/httpclient/httpclient.go` |
 
 Outbound calls are instrumented. Every outbound `http.Client` comes from

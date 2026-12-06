@@ -8,7 +8,7 @@ GOLANGCI_LINT_VERSION := v2.13.1
 COVERAGE_THRESHOLD    := 90
 COVERPKG              := ./internal/domain/...,./internal/application/...,./internal/adapters/inbound/...
 
-.PHONY: help build vet fmt fmt-check lint test integration coverage bdd arch-test mutation-fast vuln api-lint check check-all
+.PHONY: help build vet fmt fmt-check lint test integration coverage bdd evals model-evals arch-test mutation-fast vuln api-lint check check-all
 
 help: ## Show the available targets
 	@echo "warehouse-ops-agent — make targets"
@@ -22,6 +22,8 @@ help: ## Show the available targets
 	@echo "  test          go test ./... -race"
 	@echo "  coverage      Coverage run + $(COVERAGE_THRESHOLD)% gate (same command as CI)"
 	@echo "  bdd           go test ./... -run TestFeatures -v — godog/Gherkin acceptance suite (features/)"
+	@echo "  evals         Deterministic reasoner evals (tool selection, prompt injection, case corpus) — CI evals-tests"
+	@echo "  model-evals   Nightly real-model evaluation (needs ANTHROPIC_API_KEY; costs tokens; never in PR CI)"
 	@echo "  arch-test     Hexagonal architecture fitness tests (arch-go) + zero-write guardrail"
 	@echo "  mutation-fast gremlins unleash ./internal/domain (see .gremlins.yaml) — CI's blocking mutation job"
 	@echo "  vuln          govulncheck ./..."
@@ -85,6 +87,19 @@ arch-test: ## Architecture fitness tests
 
 bdd: ## godog/Gherkin acceptance suite over the real router (features/, ADR 0022)
 	go test ./... -run TestFeatures -v
+
+evals: ## Deterministic reasoner evals: tool-selection, prompt-injection suite, case corpus and harness dry run (CI evals-tests)
+	go test ./internal/adapters/outbound/mcpclient/... -race -run '^TestAgentEval' -v
+	go vet -tags modeleval ./evals/...
+	go test ./evals/... -race -count=1 -v
+
+# The nightly real-model evaluation (ADR 0039, .github/workflows/model-evals.yml).
+# Calls the REAL Anthropic Messages API: needs ANTHROPIC_API_KEY (the test fails
+# without it), costs money (see docs/docs/development/evaluation.md). Never part
+# of check/check-all or any PR job. MODEL_EVALS_OUT (default evals/out) receives
+# report.json and report.md.
+model-evals: ## Nightly real-model evaluation (needs ANTHROPIC_API_KEY; costs tokens)
+	cd evals && go test -tags modeleval -run '^TestModelEval$$' -count=1 -parallel 4 -timeout 28m -v .
 
 mutation-fast: ## Mutation testing over the whole domain layer (see .gremlins.yaml)
 	@if ! command -v gremlins >/dev/null 2>&1; then \
