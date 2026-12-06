@@ -115,6 +115,11 @@ type Config struct {
 	// should leave this zero; tests set it short so a half-open-
 	// recovery assertion does not have to sleep the real cooldown.
 	BreakerCooldown time.Duration
+
+	// GenAIMetrics receives one record per Messages API call (ADR 0038:
+	// gen_ai.client.token.usage and gen_ai.client.operation.duration).
+	// Nil is a no-op, like BreakerRecorder.
+	GenAIMetrics ports.GenAIMetrics
 }
 
 // Reasoner implements ports.Reasoner against the Anthropic Messages API.
@@ -124,7 +129,9 @@ type Reasoner struct {
 	breaker *gobreaker.CircuitBreaker[*apiResponse]
 }
 
-// New validates the config and binds the tool invoker.
+// New validates the config and binds the tool invoker. The model name is
+// resolved here, once: LLM_MODEL when set, defaultModel otherwise, so
+// Model() and every request carry a non-empty name.
 func New(cfg Config, invoker ports.ToolInvoker) (*Reasoner, error) {
 	if cfg.APIKey == "" {
 		return nil, errors.New("anthropic: APIKey is required")
@@ -215,6 +222,7 @@ type apiResponse struct {
 	Content    []apiContent `json:"content"`
 	StopReason string       `json:"stop_reason"`
 	Model      string       `json:"model"`
+	Usage      apiUsage     `json:"usage"`
 	Error      *struct {
 		Type    string `json:"type"`
 		Message string `json:"message"`
