@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -57,6 +59,17 @@ func (i *ToolInvoker) Invoke(ctx context.Context, upstream, tool string, args ma
 	if _, ok := i.allowed[upstream][tool]; !ok {
 		return "", fmt.Errorf("mcpclient: tool %s/%s is not on the reasoner allow-list", upstream, tool)
 	}
+	// The goal's control envelope (ADR 0037): every tool call spends budget, and the
+	// same call to the same upstream is refused twice within the goal.
+	env := controlenvelope.FromContext(ctx, time.Now())
+	if err := env.AdmitToolCall(); err != nil {
+		return "", fmt.Errorf("mcpclient: %w", err)
+	}
+	key := controlenvelope.RepeatKey(upstream, tool, args)
+	if env.Seen(key) {
+		return "", fmt.Errorf("mcpclient: %s/%s was already called with these arguments within the goal", upstream, tool)
+	}
+	env.Record(key)
 	var out any
 	if err := s.callTool(ctx, tool, args, &out); err != nil {
 		return "", err

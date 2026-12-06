@@ -10,6 +10,7 @@ import (
 
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -139,6 +140,9 @@ func (uc *LaborReallocation) Approve(ctx context.Context, proposalId, token, app
 		uc.logger.WarnContext(ctx, "act: labor reallocation token replay refused", "proposalId", logsanitize.Sanitize(r.ProposalId()))
 		return ReallocationOutcome{}, ErrTokenAlreadyUsed
 	}
+	// The delegation is a goal named after the proposal, so its spans and wire
+	// metadata carry the id a human approved.
+	ctx = controlenvelope.WithContext(ctx, controlenvelope.New(r.ProposalId(), time.Now()))
 	assigned, err := uc.assigner.AssignLabor(ctx, ports.AssignLaborRequest{
 		AssociateId: r.AssociateId,
 		PathId:      r.ToPathId,

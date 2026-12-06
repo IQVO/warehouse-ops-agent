@@ -7,6 +7,7 @@ import (
 
 	outbounda2a "github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/a2a"
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/memory"
+	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/telemetry"
 	"github.com/claudioed/warehouse-ops-agent/internal/application/usecases"
 	"github.com/claudioed/warehouse-ops-agent/internal/config"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
@@ -19,7 +20,19 @@ import (
 // built, and the /act routes answer 503. The result is handed to the REST
 // adapter ONLY; main must never pass it to the MCP server or the reasoner
 // (internal/architecture/zerowrite asserts that statically).
+// wirePeerBreakerMetrics hands every A2A peer breaker (ADR 0037) the process-wide
+// breaker state recorder; it lives here because the reasoner wiring must not import
+// the delegation adapter (zerowrite's reachability rule).
+func wirePeerBreakerMetrics(logger *slog.Logger) {
+	if m, err := telemetry.SharedCircuitBreakerMetrics(); err != nil {
+		logger.Warn("act slice: peer circuit breaker metrics unavailable", "error", err.Error())
+	} else {
+		outbounda2a.SetPeerBreakerRecorder(m)
+	}
+}
+
 func newReleaseWork(cfg config.Config, logger *slog.Logger, advisory *usecases.FlowBalanceAdvisory) (*usecases.ReleaseWork, error) {
+	wirePeerBreakerMetrics(logger)
 	if cfg.Act.WorkPlanningA2AURL == "" {
 		logger.Info("act slice disabled (WES_WORK_PLANNING_A2A_URL unset): this agent stays read-only")
 		return nil, nil

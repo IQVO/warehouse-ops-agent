@@ -64,7 +64,7 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 	// failed registration is logged and the reasoner still gets a nil
 	// recorder (resilience.RecordStateChange's documented no-op) rather
 	// than blocking startup over an observability nicety.
-	breakerMetrics, err := telemetry.NewCircuitBreakerMetrics()
+	breakerMetrics, err := telemetry.SharedCircuitBreakerMetrics()
 	if err != nil {
 		logger.Warn("llm reasoner: circuit breaker metrics unavailable", "error", err.Error())
 	}

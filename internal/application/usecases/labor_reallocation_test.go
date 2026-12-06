@@ -13,6 +13,7 @@ import (
 
 	"github.com/claudioed/warehouse-ops-agent/internal/application/usecases"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
+	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -196,17 +197,19 @@ func TestOutlookNotUnderstaffedIsAnAnswerNotAnError(t *testing.T) {
 // --- act side -------------------------------------------------------------
 
 type fakeAssigner struct {
-	calls atomic.Int32
-	mu    sync.Mutex
-	last  ports.AssignLaborRequest
-	out   ports.LaborAssignment
-	err   error
+	calls   atomic.Int32
+	mu      sync.Mutex
+	last    ports.AssignLaborRequest
+	lastCtx context.Context
+	out     ports.LaborAssignment
+	err     error
 }
 
-func (f *fakeAssigner) AssignLabor(_ context.Context, req ports.AssignLaborRequest) (ports.LaborAssignment, error) {
+func (f *fakeAssigner) AssignLabor(ctx context.Context, req ports.AssignLaborRequest) (ports.LaborAssignment, error) {
 	f.calls.Add(1)
 	f.mu.Lock()
 	f.last = req
+	f.lastCtx = ctx
 	f.mu.Unlock()
 	return f.out, f.err
 }
@@ -346,6 +349,9 @@ func TestApproveDelegatesExactlyTheBoundMoveWithAttribution(t *testing.T) {
 	want := ports.AssignLaborRequest{AssociateId: "a1", PathId: "pack", ProposalId: p.ProposalId, ApprovedBy: "supervisor-1", AgentId: "warehouse-ops-agent"}
 	if f.asg.calls.Load() != 1 || f.asg.last != want {
 		t.Fatalf("peer saw %+v (%d calls), want %+v once", f.asg.last, f.asg.calls.Load(), want)
+	}
+	if g := controlenvelope.FromContext(f.asg.lastCtx, time.Now()).GoalID; g != p.ProposalId {
+		t.Fatalf("the delegation's goal must be named after the proposal, got %q", g)
 	}
 	if out.ProposalId != p.ProposalId || out.AssociateId != "a1" || out.PathId != "pack" || out.AssignmentId != "a1@pack" || out.ApprovedBy != "supervisor-1" || !out.ExecutedAt.Equal(actNow.Add(time.Minute)) {
 		t.Fatalf("outcome = %+v", out)
