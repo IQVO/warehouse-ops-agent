@@ -15,3 +15,11 @@ import "context"
 type ArbitrationMetrics interface {
 	RecordArbitration(ctx context.Context, useCase, mode, source, trigger string, agree *bool)
 }
+
+// ShadowSampleMetrics counts the shadow sampler's samples (ADR 0038):
+// kind is flow_balance or daily_brief, outcome is ok or error. The
+// decisions themselves are discarded; the arbitration and GenAI metrics
+// already carry what a sample learned and cost.
+type ShadowSampleMetrics interface {
+	RecordShadowSample(ctx context.Context, kind, outcome string)
+}

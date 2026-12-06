@@ -164,4 +164,13 @@ for off in "--set gatewayApi.enabled=true" "--set kongPlugins.cors.enabled=true"
   out="$(helm template "$release" "$chart_dir" $off --show-only templates/httproute-act.yaml 2>&1 || true)"
   grep -q 'kind: HTTPRoute' <<<"$out" && fail "the act route rendered with only: $off"
 done
+
+# llm.shadowSampleInterval (ADR 0038): always rendered as
+# LLM_SHADOW_SAMPLE_INTERVAL with the binary's own 15m default, and a set
+# value (with the other llm.* values) reaches the ConfigMap verbatim.
+grep -q 'LLM_SHADOW_SAMPLE_INTERVAL: "15m"' <<<"$configmap_default" || fail "llm.shadowSampleInterval default is not rendered as LLM_SHADOW_SAMPLE_INTERVAL=15m"
+llm_set="$(helm template "$release" "$chart_dir" --set llm.mode=shadow --set-string llm.model=claude-haiku-4-5 --set-string llm.timeout=10s --set-string llm.shadowSampleInterval=30m --show-only templates/configmap.yaml)"
+for want in 'LLM_MODE: "shadow"' 'LLM_MODEL: "claude-haiku-4-5"' 'LLM_TIMEOUT: "10s"' 'LLM_SHADOW_SAMPLE_INTERVAL: "30m"'; do
+  grep -q "$want" <<<"$llm_set" || fail "llm.* values not rendered into the ConfigMap: missing $want"
+done
 echo "warehouse-ops-agent chart render assertions passed"
