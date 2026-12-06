@@ -103,7 +103,7 @@ func TestNewArbitrationMetrics_RegistersDotSeparatedInstrumentNames(t *testing.T
 		t.Fatalf("NewArbitrationMetrics: %v", err)
 	}
 	agree := true
-	m.RecordArbitration(context.Background(), "flow_balance_advisory", "shadow", "deterministic", &agree)
+	m.RecordArbitration(context.Background(), "flow_balance_advisory", "shadow", "deterministic", "request", &agree)
 
 	var collected metricdata.ResourceMetrics
 	if err := reader.Collect(context.Background(), &collected); err != nil {
@@ -137,7 +137,7 @@ func TestRecordArbitration_UsesDotSeparatedUseCaseAttribute(t *testing.T) {
 		t.Fatalf("NewArbitrationMetrics: %v", err)
 	}
 	agree := false
-	m.RecordArbitration(context.Background(), "flow_balance_advisory", "on", "llm", &agree)
+	m.RecordArbitration(context.Background(), "flow_balance_advisory", "on", "llm", "sampler", &agree)
 
 	var collected metricdata.ResourceMetrics
 	if err := reader.Collect(context.Background(), &collected); err != nil {
@@ -149,11 +149,13 @@ func TestRecordArbitration_UsesDotSeparatedUseCaseAttribute(t *testing.T) {
 	assertNoAttr(t, arbitrationsInstrumentName, arbPoint, "use_case")
 	assertAttr(t, arbitrationsInstrumentName, arbPoint, "mode", "on")
 	assertAttr(t, arbitrationsInstrumentName, arbPoint, "source", "llm")
+	assertAttr(t, arbitrationsInstrumentName, arbPoint, "trigger", "sampler")
 
 	agrPoint := soleDataPoint(t, collected, agreementsInstrumentName)
 	assertAttr(t, agreementsInstrumentName, agrPoint, "use.case", "flow_balance_advisory")
 	assertNoAttr(t, agreementsInstrumentName, agrPoint, "use_case")
 	assertAttr(t, agreementsInstrumentName, agrPoint, "agree", "false")
+	assertAttr(t, agreementsInstrumentName, agrPoint, "trigger", "sampler")
 }
 
 // TestRecordArbitration_NilAgreeSkipsAgreementsInstrument keeps the existing
@@ -166,7 +168,7 @@ func TestRecordArbitration_NilAgreeSkipsAgreementsInstrument(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewArbitrationMetrics: %v", err)
 	}
-	m.RecordArbitration(context.Background(), "flow_balance_advisory", "off", "deterministic", nil)
+	m.RecordArbitration(context.Background(), "flow_balance_advisory", "off", "deterministic", "request", nil)
 
 	var collected metricdata.ResourceMetrics
 	if err := reader.Collect(context.Background(), &collected); err != nil {

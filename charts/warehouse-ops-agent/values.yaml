@@ -397,6 +397,12 @@ llm:
   model: ""          # empty = adapter default (claude-sonnet-4-5)
   timeout: "8s"
   toolAllowList: []  # empty = binary default (the flow-balance read tools)
+  # Shadow sampler (ADR 0038): in mode shadow only, every interval the agent
+  # asks flow balance for each config.dailyBriefPathTargets entry (with building and
+  # shift) plus the daily brief, discards the answers and counts agreement
+  # with trigger="sampler". One reasoner call per path per interval. Go
+  # duration, at least 1m (a smaller or malformed value stops startup).
+  shadowSampleInterval: "15m"
 
 # Deployment environment, exported as the deployment.environment.name
 # resource attribute on every span and metric.

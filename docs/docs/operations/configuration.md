@@ -15,7 +15,7 @@ configuration comes from environment variables. Most are read in
 in `internal/observability/telemetry.go`. Nothing is read from a file or a
 flag.
 
-Startup fails, and the process exits with status 1, in six cases:
+Startup fails, and the process exits with status 1, in seven cases:
 
 1. `DAILY_BRIEF_PATH_TARGETS` is set but is not a JSON array of targets, or
    is an empty array or `null` ([ADR 0017](../adr/0017-empty-path-targets-is-a-config-error.md)).
@@ -24,6 +24,7 @@ Startup fails, and the process exits with status 1, in six cases:
 4. A `LLM_TOOL_ALLOWLIST` entry is not of the form `<upstream>/<tool>`.
 5. A `LLM_TOOL_ALLOWLIST` entry for `dock-scheduling` or `yard-management` names a tool outside that upstream's pinned read tools, in particular any write tool (ADR 0032).
 6. A `LLM_TOOL_ALLOWLIST` entry is refused by the pinned fleet capability graph: a tool the catalogue does not know, one that needs a human or envelope confirmation, or an unclassified tool that is not one of the listed exceptions ([ADR 0036](../adr/0036-reasoner-allow-list-held-to-the-capability-graph.md)).
+7. `LLM_SHADOW_SAMPLE_INTERVAL` is set but is not a Go duration of at least `1m` ([ADR 0038](../adr/0038-shadow-sampler-and-genai-telemetry.md)); checked in every `LLM_MODE`.
 
 Every other bad value falls back to the default or turns the feature off.
 The startup log line `warehouse-ops-agent listening` reports which optional
@@ -175,10 +176,11 @@ see [ADR 0004](../adr/0004-llm-reasoner-behind-the-policy-layer.md) and
 |---|---|---|---|---|---|
 | `LLM_MODE` | `off` | no | `off`: the model is never called. `shadow`: the model is called, its plan is logged and counted, and the deterministic decision is returned. `on`: a valid plan replaces the action, heads and rationale, and the deterministic decision is the fallback on error, timeout or invalid output. Any other value stops startup. | `internal/config/config.go`, `cmd/agent/reasoner.go`, `internal/domain/policy/arbitrate.go` | `llm.mode` |
 | `ANTHROPIC_API_KEY` | empty | yes when `LLM_MODE` is `shadow` or `on` | Sent as the `x-api-key` header to the Anthropic Messages API. Never logged. | `internal/config/config.go` | `credentials.anthropicApiKey`, or a Secret named by `credentials.existingSecret` with key `ANTHROPIC_API_KEY`; the env entry is rendered only when `llm.mode` is not `off` |
-| `LLM_MODEL` | empty, which the adapter turns into `claude-sonnet-4-5` | no | Model id sent in every request. | `internal/config/config.go`, `internal/adapters/outbound/llm/anthropic/reasoner.go` | `llm.model` |
+| `LLM_MODEL` | empty, which the adapter turns into `claude-sonnet-4-5` | no | Model id sent in every request. The adapter resolves it once; the boot log `llm reasoner configured` prints the resolved name (never empty) and it is the `gen_ai.request.model` metric attribute (ADR 0038). | `internal/config/config.go`, `internal/adapters/outbound/llm/anthropic/reasoner.go` | `llm.model` |
 | `LLM_BASE_URL` | empty, which means `https://api.anthropic.com` | no | Base URL for `POST /v1/messages`; for tests and proxies. | `internal/config/config.go`, `internal/adapters/outbound/llm/anthropic/reasoner.go` | none |
 | `LLM_TIMEOUT` | `8s` | no | Go duration bounding one whole reasoning call (every tool-use turn). An unparseable or non-positive value means `8s`. | `internal/config/config.go` | `llm.timeout` |
 | `LLM_TOOL_ALLOWLIST` | `wes-work-planning/get_backlog_telemetry,wes-work-planning/get_rebalance_recommendation,workforce-management/get_staffing_gap,fulfillment-execution/get_queue_status,fulfillment-execution/diagnose_stuck_tasks` | no | Comma-separated `<upstream>/<tool>` MCP read tools the model may call. Seven upstream names have a session in the reasoner: `wes-work-planning`, `fulfillment-execution`, `workforce-management`, `inventory-storage`, `facility-layout` and the two yard services `dock-scheduling` and `yard-management` (a session only when its endpoint is set; ADR 0032). An entry for any other upstream is accepted but never offered to the model. For the two yard upstreams an entry must be one of the pinned read tools (`mcpclient.DockSchedulingReadTools`, `mcpclient.YardManagementReadTools`), else boot aborts. | `internal/config/config.go`, `cmd/agent/reasoner.go` | `llm.toolAllowList` (a list) |
+| `LLM_SHADOW_SAMPLE_INTERVAL` | `15m` | no | Go duration, at least `1m`. Only in `LLM_MODE=shadow`: every interval the shadow sampler asks flow balance for each `DAILY_BRIEF_PATH_TARGETS` entry with a `buildingId` and `shiftId` (each distinct question once) and builds the daily brief, discarding the answers; arbitrations are counted with `trigger="sampler"`. Each sample is its own control-envelope goal bounded by `LLM_TIMEOUT`; the first sample waits one interval. Malformed or below `1m` stops startup in every mode ([ADR 0038](../adr/0038-shadow-sampler-and-genai-telemetry.md)). | `internal/config/config_llm.go`, `cmd/agent/shadow_sampler.go`, `internal/application/usecases/shadow_sampler.go` | `llm.shadowSampleInterval` |
 
 warehouse-infra runs the k3s cluster with `llm.mode: shadow` and the
 key in the Secret `warehouse-ops-agent-anthropic`
