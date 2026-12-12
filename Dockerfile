@@ -4,7 +4,7 @@
 # The build stage runs natively on the BUILDER's platform and cross-compiles
 # for each requested TARGET platform (multi-arch: linux/amd64 + linux/arm64),
 # so no QEMU emulation is needed for the Go build.
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:eb61c3873c97416fff0116553fff65d67a3549f72e11d9758849a689cdd8b523 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
