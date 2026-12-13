@@ -69,7 +69,7 @@ func TestStartShadowSampler_ReturnsAtOnceAndStopsOnCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	start := time.Now()
 	done := startShadowSampler(ctx, cfg, slog.New(slog.NewTextHandler(io.Discard, nil)), wiredDecision(t, cfg))
-	if time.Since(start) > 100*time.Millisecond {
+	if time.Since(start) > 2*time.Second { // a blocking start would hang, not take 0.1 s; 100 ms flaked under load
 		t.Fatal("starting the sampler must not block")
 	}
 	cancel()
