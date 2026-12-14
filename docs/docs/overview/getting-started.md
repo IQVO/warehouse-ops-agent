@@ -19,7 +19,7 @@ for every environment variable).
 The simplest way to exercise this agent end-to-end is via the shared
 `e2e-tests` harness, which brings up the bounded contexts, their MCP
 servers, and this agent together. Kafka is not started by the harness — it
-is the single shared broker in the `warehouse-infra` kind cluster
+is the single shared broker in the `warehouse-infra` k3s cluster
 (`localhost:9092`), so bring that cluster up first:
 
 ```bash
