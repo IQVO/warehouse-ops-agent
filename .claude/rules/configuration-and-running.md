@@ -78,7 +78,7 @@ curl -s http://localhost:8096/daily-brief | jq .
 
 ## Or run against the full fleet via the shared e2e harness
 
-Needs the warehouse-infra kind cluster up (Kafka is its shared broker at
+Needs the warehouse-infra k3s cluster up (Kafka is its shared broker at
 localhost:9092). Use this rather than standing up every upstream MCP server
 by hand:
 
