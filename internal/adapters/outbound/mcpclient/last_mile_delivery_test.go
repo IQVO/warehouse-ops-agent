@@ -14,7 +14,7 @@ import (
 // lastMileDeliveryGoldenPath is a VERBATIM copy of last-mile-delivery's
 // own published tool registry golden
 // (last-mile-delivery: internal/adapters/inbound/mcp/testdata/tool_registry.golden.json,
-// pinned at last-mile-delivery origin/develop 5e52bd9). Refresh it with
+// pinned at last-mile-delivery origin/develop a89d891). Refresh it with
 //
 //	git -C ../last-mile-delivery show origin/develop:internal/adapters/inbound/mcp/testdata/tool_registry.golden.json
 //
@@ -55,7 +55,7 @@ func newLastMileDeliveryTestUpstream(t *testing.T) *goldenUpstream {
 	golden := loadGoldenTools(t, lastMileDeliveryGoldenPath)
 	waves := goldenJSON(t, `{"items":[{"waveId":"wave-1","stationNodeId":"node-42","serviceDate":"2026-10-24",
 	  "inductCutoffAt":"2026-10-24T12:00:00Z","windowStart":"2026-10-24T12:00:00Z","windowEnd":"2026-10-24T20:00:00Z",
-	  "stopCapacity":80,"assignedStops":3,"remainingStops":77,"state":"OPEN","costPerStopCents":150}]}`)
+	  "stopCapacity":80,"assignedStops":3,"remainingStops":77,"state":"OPEN","costPerStopCents":150,"gCo2ePerStop":420}]}`)
 	stops := goldenJSON(t, `{"items":[{"stopKey":"pkg:RN001","trackingNumbers":["RN001"],"destinationPostalPrefix":"013"},
 	  {"stopKey":"stop-9f2c","trackingNumbers":["RN002","RN003"]}]}`)
 	route := goldenJSON(t, `{"routeId":"route-9f2c","waveId":"wave-1","dspId":"dsp-1","stationNodeId":"node-42",
@@ -63,6 +63,12 @@ func newLastMileDeliveryTestUpstream(t *testing.T) *goldenUpstream {
 	  "stops":[{"stopNo":1,"trackingNumbers":["RN001"],"outcome":"DELIVERED"},{"stopNo":2,"trackingNumbers":["RN002","RN003"]}],
 	  "attempts":[{"routeId":"route-9f2c","trackingNumber":"RN001","outcome":"DELIVERED","at":"2026-10-24T18:30:00Z"},
 	             {"routeId":"route-9f2c","trackingNumber":"RN002","outcome":"FAILED","outcomeDetail":"gate code refused","at":"2026-10-24T18:45:00Z","failureReason":"NO_ACCESS"}]}`)
+	routes := map[string]any{"route-9f2c": route}
+	for _, state := range []string{"CLOSED", "RELEASED"} {
+		routes["route-"+state] = goldenJSON(t, `{"routeId":"route-`+state+`","waveId":"wave-1","dspId":"dsp-1",
+		  "stationNodeId":"node-42","state":"`+state+`","stopCount":1,
+		  "stops":[{"stopNo":1,"trackingNumbers":["RN004"]}],"attempts":[]}`)
+	}
 	return newGoldenUpstream(t, "last-mile-delivery-test", golden, map[string]goldenFixture{
 		"list_waves": func(args map[string]any) (any, *mcp.CallToolResult) {
 			if args["stationNodeId"] != "node-42" || args["serviceDate"] != "2026-10-24" {
@@ -77,10 +83,11 @@ func newLastMileDeliveryTestUpstream(t *testing.T) *goldenUpstream {
 			return stops, nil
 		},
 		"get_route": func(args map[string]any) (any, *mcp.CallToolResult) {
-			if id, _ := args["routeId"].(string); id != "route-9f2c" {
-				return nil, goldenToolError("route-not-found: no route " + id)
+			id, _ := args["routeId"].(string)
+			if r, ok := routes[id]; ok {
+				return r, nil
 			}
-			return route, nil
+			return nil, goldenToolError("route-not-found: no route " + id)
 		},
 	})
 }
@@ -101,6 +108,7 @@ func TestLastMileDelivery_ListWaves_DecodesAndSendsExactArgs(t *testing.T) {
 		t.Fatalf("unexpected waves: %+v", out.Items)
 	}
 	wantEq(t, "items[0].costPerStopCents", out.Items[0].CostPerStopCents, 150)
+	wantEq(t, "items[0].gCo2ePerStop", out.Items[0].GCo2ePerStop, 420)
 	if got := up.lastArgs(); got["stationNodeId"] != "node-42" || got["serviceDate"] != "2026-10-24" || len(got) != 2 {
 		t.Fatalf("the station and service date must be sent under their published names and nothing else, sent %v", got)
 	}
@@ -136,6 +144,26 @@ func TestLastMileDelivery_GetRoute_DecodesStopsAndAttempts(t *testing.T) {
 	}
 	if len(out.Attempts) != 2 || out.Attempts[1].FailureReason != "NO_ACCESS" || out.Attempts[0].FailureReason != "" {
 		t.Fatalf("unexpected route attempts: %+v", out.Attempts)
+	}
+}
+
+// TestLastMileDelivery_GetRoute_DecodesTerminalStates pins that the two
+// terminal states last-mile-delivery added after the first pin (CLOSED, a
+// route closed with packages never attempted, and RELEASED, a planned
+// route released because its partner was deactivated) decode as plain
+// states, a route with no attempt included.
+func TestLastMileDelivery_GetRoute_DecodesTerminalStates(t *testing.T) {
+	up := newLastMileDeliveryTestUpstream(t)
+	c := NewLastMileDelivery(Config{Endpoint: up.URL})
+
+	for _, state := range []string{"CLOSED", "RELEASED"} {
+		out, err := c.GetRoute(context.Background(), "route-"+state)
+		if err != nil {
+			t.Fatalf("GetRoute of a %s route: %v", state, err)
+		}
+		if out.RouteID != "route-"+state || out.State != state || out.StopCount != 1 || len(out.Attempts) != 0 {
+			t.Fatalf("unexpected %s route: %+v", state, out)
+		}
 	}
 }
 

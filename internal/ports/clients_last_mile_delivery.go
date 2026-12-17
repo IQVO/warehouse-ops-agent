@@ -44,7 +44,9 @@ type LastMileDeliveryClient interface {
 // DeliveryWave mirrors waveView (one list_waves item). State is OPEN,
 // INDUCTION_CLOSED, DISPATCHED, COMPLETED or CANCELLED.
 // CostPerStopCents is the planner's declared marginal cost of one stop
-// (integer cents, 0 until declared).
+// (integer cents, 0 until declared). GCo2ePerStop is the planner's
+// declared marginal greenhouse emission of one stop (grams of CO2
+// equivalent, 0 until declared).
 type DeliveryWave struct {
 	WaveID           string `json:"waveId"`
 	StationNodeID    string `json:"stationNodeId"`
@@ -57,6 +59,7 @@ type DeliveryWave struct {
 	RemainingStops   int    `json:"remainingStops"`
 	State            string `json:"state"`
 	CostPerStopCents int    `json:"costPerStopCents"`
+	GCo2ePerStop     int    `json:"gCo2ePerStop"`
 	CancelReason     string `json:"cancelReason,omitempty"`
 }
 
@@ -80,7 +83,11 @@ type WaveStops struct {
 }
 
 // DeliveryRoute mirrors routeView (get_route). State is PLANNED,
-// OUT_FOR_DELIVERY or COMPLETED.
+// OUT_FOR_DELIVERY, COMPLETED, CLOSED or RELEASED. CLOSED and RELEASED
+// are terminal: a CLOSED route was closed with packages never attempted,
+// a RELEASED route was released before the van left because its partner
+// was deactivated. State stays a plain string so a state the producer
+// adds later still decodes.
 type DeliveryRoute struct {
 	RouteID       string         `json:"routeId"`
 	WaveID        string         `json:"waveId"`
