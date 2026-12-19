@@ -1,0 +1,7 @@
+go test fuzz v1
+[]byte("1e1000")
+bool(true)
+int(207)
+string("0")
+string("")
+string("1\"")
