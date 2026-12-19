@@ -3,6 +3,7 @@ package controlenvelope
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ type envNode struct {
 
 // envHarness drives one root goal and its delegation chain against the model.
 type envHarness struct {
+	cov   *modelCoverage
 	goal  string
 	chain []*envNode
 }
@@ -33,6 +35,7 @@ func (h *envHarness) delegate(t *rapid.T) {
 		if !errors.Is(err, ErrHopLimit) || child != nil {
 			t.Fatalf("a delegation at hop %d must hit ErrHopLimit, got %v, %v", n.hop, child, err)
 		}
+		h.cov.reach("refused hop limit")
 		return
 	}
 	if err != nil || child.Hop != n.hop+1 || child.GoalID != h.goal || !child.Deadline.Equal(n.env.Deadline) ||
@@ -40,6 +43,7 @@ func (h *envHarness) delegate(t *rapid.T) {
 		t.Fatalf("delegation from hop %d = %+v, %v", n.hop, child, err)
 	}
 	h.chain = append(h.chain, &envNode{env: child, hop: n.hop + 1, seen: map[string]bool{}})
+	h.cov.reach(fmt.Sprintf("hop %d", n.hop+1))
 }
 
 func (h *envHarness) back(*rapid.T) {
@@ -48,19 +52,28 @@ func (h *envHarness) back(*rapid.T) {
 	}
 }
 
+// admit spends 1..ToolBudget+2 tool calls in a row on the current hop (in one step, so the
+// budget's edge is reached at rapid's default step count), each checked against the model.
 func (h *envHarness) admit(t *rapid.T) {
 	n := h.cur()
-	err := n.env.AdmitToolCall()
-	if n.spent >= ToolBudget {
-		if !errors.Is(err, ErrToolBudget) {
-			t.Fatalf("call %d must hit ErrToolBudget, got %v", n.spent+1, err)
+	calls := rapid.SampledFrom([]int{1, 1, 2, ToolBudget - 1, ToolBudget, ToolBudget + 1, ToolBudget + 2}).Draw(t, "calls")
+	for range calls {
+		err := n.env.AdmitToolCall()
+		if n.spent >= ToolBudget {
+			if !errors.Is(err, ErrToolBudget) {
+				t.Fatalf("call %d must hit ErrToolBudget, got %v", n.spent+1, err)
+			}
+			h.cov.reach("refused tool budget")
+			continue
 		}
-		return
+		if err != nil {
+			t.Fatalf("call %d within the budget: %v", n.spent+1, err)
+		}
+		n.spent++
+		if n.spent == ToolBudget {
+			h.cov.reach("budget spent")
+		}
 	}
-	if err != nil {
-		t.Fatalf("call %d within the budget: %v", n.spent+1, err)
-	}
-	n.spent++
 }
 
 func (h *envHarness) record(t *rapid.T) {
@@ -70,9 +83,22 @@ func (h *envHarness) record(t *rapid.T) {
 	n.seen[key] = true
 }
 
+// seen is the repeat guard's read: a recorded call is seen on its own hop only.
+func (h *envHarness) seenAction(t *rapid.T) {
+	n := h.cur()
+	key := rapid.SampledFrom([]string{"a", "b", "c", "d"}).Draw(t, "key")
+	if got := n.env.Seen(key); got != n.seen[key] {
+		t.Fatalf("hop %d Seen(%q) = %v, model %v", n.hop, key, got, n.seen[key])
+	}
+	if n.seen[key] {
+		h.cov.reach("repeat seen")
+	}
+}
+
 func (h *envHarness) clock(t *rapid.T) {
 	n := h.cur()
-	now := n.env.Deadline.Add(time.Duration(rapid.Int64Range(-int64(2*GoalDeadline), int64(2*GoalDeadline)).Draw(t, "offset")))
+	offset := rapid.OneOf(rapid.SampledFrom([]int64{0, -1, 1}), rapid.Int64Range(-int64(2*GoalDeadline), int64(2*GoalDeadline))).Draw(t, "offset")
+	now := n.env.Deadline.Add(time.Duration(offset))
 	want := n.env.Deadline.Sub(now)
 	if want < 0 {
 		want = 0
@@ -80,8 +106,13 @@ func (h *envHarness) clock(t *rapid.T) {
 	if got := n.env.Remaining(now); got != want {
 		t.Fatalf("Remaining(%v) = %v, want %v", now, got, want)
 	}
-	if got, want := n.env.Expired(now), !now.Before(n.env.Deadline); got != want {
+	if got, want := n.env.Expired(now), offset >= 0; got != want {
 		t.Fatalf("Expired(%v) = %v, want %v", now, got, want)
+	}
+	if offset >= 0 {
+		h.cov.reach("expired")
+	} else {
+		h.cov.reach("live")
 	}
 }
 
@@ -105,23 +136,35 @@ func (h *envHarness) check(t *rapid.T) {
 	}
 }
 
+func runEnvelopeModel(t *rapid.T, cov *modelCoverage) {
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC).Add(time.Duration(rapid.Int64Range(0, 1e12).Draw(t, "start")))
+	goal := rapid.StringN(0, 20, 40).Draw(t, "goal")
+	root := New(goal, now)
+	if root.Hop != 0 || root.ToolBudget != ToolBudget || !root.Deadline.Equal(now.Add(GoalDeadline)) || root.ToolCalls() != 0 {
+		t.Fatalf("root = %+v", root)
+	}
+	h := &envHarness{cov: cov, goal: goal, chain: []*envNode{{env: root, seen: map[string]bool{}}}}
+	cov.repeat(t, map[string]func(*rapid.T){
+		"delegate": h.delegate, "back": h.back, "admit": h.admit, "record": h.record, "seen": h.seenAction, "clock": h.clock,
+	}, h.check)
+}
+
 // TestEnvelopeDelegationChainProp: random delegations, tool calls, repeat-guard records and clock reads keep
-// every envelope of the chain equal to its model: at most two hops, each hop spends its own budget (a delegation
-// does not touch its parent), the budget refuses the call over it, expiry is exact, and the wire metadata
-// always says the goal, hop and deadline.
+// every envelope of the chain equal to its model: at most two hops (the third delegation is ErrHopLimit and
+// creates nothing), each hop spends its own budget (a delegation does not touch its parent), the budget
+// refuses every call over it without counting it, the repeat guard is per hop, expiry is exact (dead AT the
+// deadline), and the wire metadata always says the goal, hop and deadline.
 func TestEnvelopeDelegationChainProp(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC).Add(time.Duration(rapid.Int64Range(0, 1e12).Draw(t, "start")))
-		goal := rapid.StringN(0, 20, 40).Draw(t, "goal")
-		root := New(goal, now)
-		if root.Hop != 0 || root.ToolBudget != ToolBudget || !root.Deadline.Equal(now.Add(GoalDeadline)) {
-			t.Fatalf("root = %+v", root)
-		}
-		h := &envHarness{goal: goal, chain: []*envNode{{env: root, seen: map[string]bool{}}}}
-		t.Repeat(map[string]func(*rapid.T){
-			"delegate": h.delegate, "back": h.back, "admit": h.admit, "record": h.record, "clock": h.clock, "": h.check,
-		})
-	})
+	rapid.Check(t, func(t *rapid.T) { runEnvelopeModel(t, nil) })
+}
+
+// TestEnvelopeDelegationChainPropCoverage: at rapid's default 100 checks the generator runs every action and
+// reaches both delegation hops, the hop limit, a spent and an over-spent budget, a repeat-guard hit, and both
+// sides of the deadline.
+func TestEnvelopeDelegationChainPropCoverage(t *testing.T) {
+	cov := newModelCoverage()
+	rapid.Check(t, func(t *rapid.T) { runEnvelopeModel(t, cov) })
+	cov.require(t, "hop 1", "hop 2", "refused hop limit", "budget spent", "refused tool budget", "repeat seen", "expired", "live")
 }
 
 func propArgs() *rapid.Generator[map[string]any] {

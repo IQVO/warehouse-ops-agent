@@ -25,7 +25,7 @@ help: ## Show the available targets
 	@echo "  evals         Deterministic reasoner evals (tool selection, prompt injection, case corpus) — CI evals-tests"
 	@echo "  model-evals   Nightly real-model evaluation (needs ANTHROPIC_API_KEY; costs tokens; never in PR CI)"
 	@echo "  arch-test     Hexagonal architecture fitness tests (arch-go) + zero-write guardrail"
-	@echo "  mutation-fast gremlins unleash ./internal/domain (see .gremlins.yaml) — CI's blocking mutation job"
+	@echo "  mutation-fast gremlins per domain package (see .gremlins.yaml, MUTATION.md) — CI's blocking mutation job"
 	@echo "  vuln          govulncheck ./..."
 	@echo "  prop           property tests (rapid) at 1000 checks per property"
 	@echo "  fuzz-smoke     every Fuzz* target for $(FUZZTIME) each (CI prop-fuzz job; not in check)"
@@ -103,14 +103,22 @@ evals: ## Deterministic reasoner evals: tool-selection, prompt-injection suite, 
 model-evals: ## Nightly real-model evaluation (needs ANTHROPIC_API_KEY; costs tokens)
 	cd evals && go test -tags modeleval -run '^TestModelEval$$' -count=1 -parallel 4 -timeout 28m -v .
 
-mutation-fast: ## Mutation testing over the whole domain layer (see .gremlins.yaml)
+# Every domain package, measured on its own against the .gremlins.yaml thresholds: an
+# aggregate run over ./internal/domain lets a strong package hide a weak one. A new
+# package under internal/domain/ is gated automatically. MUTATION.md has the numbers.
+MUTATION_FAST_PKGS := $(sort $(wildcard ./internal/domain/*/))
+
+mutation-fast: ## Mutation testing, one gremlins run per domain package (see .gremlins.yaml, MUTATION.md)
 	@if ! command -v gremlins >/dev/null 2>&1; then \
 		echo "gremlins is not installed."; \
 		echo "install the version CI pins with:"; \
 		echo "  go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0"; \
 		exit 1; \
 	fi
-	gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30
+	@for p in $(MUTATION_FAST_PKGS); do \
+		echo "== gremlins unleash $$p"; \
+		gremlins unleash "$$p" --workers 1 --timeout-coefficient 30 || exit 1; \
+	done
 
 vuln: ## Known CVEs in the dependency graph and the Go stdlib
 	@if ! command -v govulncheck >/dev/null 2>&1; then \

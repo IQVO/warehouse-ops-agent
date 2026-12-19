@@ -272,13 +272,15 @@ jobs:
 
   # ============================================================
   # CLASSIFICATION: TEST-QUALITY SENSOR (mutation testing)
-  # Small enough domain (~2100 lines) that the whole ./internal/domain run
-  # doubles as the blocking "fast" job -- no mutation-fast/mutation split
-  # like the bigger bounded-context repos.
+  # Small enough domain that every package runs on every PR: `make
+  # mutation-fast` loops gremlins over each ./internal/domain/*/ package
+  # on its own (MUTATION_FAST_PKGS in the Makefile is the single list), so
+  # one package's score can no longer hide another's. ulimit -v caps a
+  # runaway loop mutant (it then counts as killed instead of hanging the job).
   # ============================================================
   mutation-fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -286,8 +288,10 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (whole domain — small enough to run every push/PR)
-        run: gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30
+      - name: Mutation testing (every domain package — small enough to run every push/PR)
+        run: |
+          ulimit -v 4000000
+          make mutation-fast
 
   # Weekly full-domain mutation run (fleet parity with product-master). The
   # scope equals mutation-fast's here (see above); what this job adds is a
@@ -308,8 +312,10 @@ jobs:
           go-version-file: go.mod
       - name: Install gremlins
         run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
-      - name: Mutation testing (domain layer)
-        run: gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30
+      - name: Mutation testing (every domain package)
+        run: |
+          ulimit -v 4000000
+          make mutation-fast
       - name: Open or refresh the harness:red issue on a scheduled failure
         if: failure() && github.event_name == 'schedule'
         env:
