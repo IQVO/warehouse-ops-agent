@@ -29,7 +29,7 @@ nightly real-model evaluation (`make model-evals`, build tag `modeleval`,
 | Model-eval corpus and harness | `evals/cases/*.jsonl`, `evals/{case,grade,report}.go`, `evals/grade_test.go`, `evals/modeleval_dryrun_test.go` | the nightly cases parse and validate, the graders and the pass@k / pass^k report, and a dry run of every case against a scripted model | `make evals` |
 | Architecture fitness | `internal/architecture/*_test.go` | the hexagonal dependency rules (arch-go), the MCP adapter rule, no auth middleware, no struct tags in the domain, CloudEvents-only and replay-consumer sensors, every outbound `http.Client` built by `httpclient.New` with the otelhttp transport (`TestOutboundHTTPClientsUseOtelhttp`) | `make arch-test` |
 | Zero-write guardrail | `internal/architecture/zerowrite/*_test.go` | no outbound client uses a mutating HTTP method, every MCP client calls only read tools (product-master and inbound-receiving pinned to their tool lists), and every tool this server registers carries `ReadOnlyHint`; `act_slice_test.go` pins the act slices to exactly the two propose/approve route pairs plus the deprecated `.../approve` alias (five `POST` routes, ADR 0031) and the two A2A write verbs (`ReleaseNextWork`, `AssignLabor`) | `make arch-test` |
-| Mutation | `gremlins` over `./internal/domain` | the domain tests actually kill mutants | `make mutation-fast` |
+| Mutation | `gremlins` once per `./internal/domain/*/` package | the domain tests actually kill mutants | `make mutation-fast` |
 
 At the time of writing the repo holds 280 `func Test...` functions across
 its `_test.go` files.
@@ -105,21 +105,38 @@ run on this branch printed `Coverage: 97.9% (gate: 90%)`.
 
 ## Mutation testing
 
-`.gremlins.yaml` runs the whole domain with `workers: 1` and
-`timeout-coefficient: 30`, and fails below:
+`make mutation-fast` (the CI `mutation-fast` job and the weekly `mutation`
+job) runs `gremlins unleash` once per package of the Makefile's
+`MUTATION_FAST_PKGS` (every `./internal/domain/*/` package: `approval`,
+`authority`, `capabilitygraph`, `controlenvelope`, `policy`) with
+`workers: 1` and `timeout-coefficient: 30`; each package fails below:
 
 | Threshold | Value | Meaning |
 |---|---|---|
 | `efficacy` | 80 | killed / (killed + lived) |
 | `mutant-coverage` | 96 | (killed + lived) / total |
 
-The file records the baseline measured on 2026-09-14 with gremlins
-v0.6.0: 97 mutants, 76 killed, 18 lived, 3 not covered, efficacy 80.85 %,
-mutant coverage 96.91 %. The survivors sit in
-`policy/utilization_correlation.go`. gremlins fails when the measured
+`.gremlins.yaml` records the per-package measurement of 2026-12-19
+(gremlins v0.6.0; `MUTATION.md` has before/after and every survivor):
+`approval`, `capabilitygraph` and `controlenvelope` at 100 % / 100 %,
+`authority` with no mutants, and `policy`, the weakest, at 91.75 %
+efficacy and 96.92 % mutant coverage (289 killed, 26 lived, 10 not
+covered). gremlins fails when the measured
 value is **at or below** the threshold, so the thresholds sit just under
 the baseline. Install the pinned version with
 `go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0`.
+
+## Model-based tests
+
+`PBT.md` (section "Model-based coverage") classifies every domain package
+and lists its property tests, following the fleet rule
+`.claude/rules/fleet/property-and-fuzz-testing.md`. The model-based rapid
+tests (`TestActSlicesModelProp`, `TestIdempotentActSliceModelProp`,
+`TestSignerTokenLifecycleModelProp`, `TestEnvelopeDelegationChainProp`)
+each run random command sequences against an independent model and check
+every return, error and invariant, with a `...Coverage` twin that fails
+when an action never ran. `make prop` runs every property test at 1000
+checks per property (only the packages that import rapid).
 
 ## Make targets
 
@@ -135,7 +152,7 @@ the baseline. Install the pinned version with
 | `make evals` | the `TestAgentEval` tool-selection evals, `go vet -tags modeleval ./evals/...`, and every test in `./evals` (injection suite, corpus, graders, dry run) |
 | `make model-evals` | the nightly real-model evaluation (`-tags modeleval`); needs `ANTHROPIC_API_KEY`, costs tokens |
 | `make arch-test` | `go test ./internal/architecture/... -v` |
-| `make mutation-fast` | `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30` |
+| `make mutation-fast` | `gremlins unleash <pkg> --workers 1 --timeout-coefficient 30` for each `./internal/domain/*/` package |
 | `make vuln` | `govulncheck ./...` |
 | `make check` | `fmt-check vet build lint test` |
 | `make check-all` | `check coverage arch-test bdd` |
@@ -165,7 +182,7 @@ the baseline. Install the pinned version with
 | `bdd` | `go test ./... -run TestFeatures -v` | every push and PR |
 | `evals-tests` | `go test ./internal/adapters/outbound/mcpclient/... -race -run '^TestAgentEval' -v`, the prompt-injection suite `go test ./evals/... -race -run '^TestInjection' -v`, then `go vet -tags modeleval ./evals/...` and the corpus, grader and dry-run tests; blocking, and in `docker-publish.needs` | every push and PR |
 | `arch-test` | `go test ./internal/architecture/... -v` | every push and PR |
-| `mutation-fast` | gremlins v0.6.0 over `./internal/domain` | every push and PR (blocking) |
+| `mutation-fast` | `make mutation-fast`: gremlins v0.6.0 once per `./internal/domain/*/` package | every push and PR (blocking) |
 | `vuln` | govulncheck v1.1.4 | every push and PR |
 | `drift` | deadcode, `go mod tidy -diff`, coverage-quality (`scripts/coverage-quality.py` over coverage plus gremlins output); opens or closes a `harness:red` issue on scheduled runs | schedule and manual dispatch only |
 | `helm-lint` | chart-testing `ct lint` on `charts/warehouse-ops-agent` | PRs into `main` only |
