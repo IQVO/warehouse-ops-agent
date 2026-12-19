@@ -334,7 +334,7 @@ chart publishes to GHCR only from `main` (the `release` job attaches the
 make check          # fast pre-commit bundle: fmt-check vet build lint test
 make check-all      # + coverage (90% gate) + arch-test + bdd (pre-push gate)
 make bdd            # godog/Gherkin acceptance suite (features/, ADR 0022)
-make mutation-fast  # gremlins over ./internal/domain (CI's blocking mutation job)
+make mutation-fast  # gremlins once per ./internal/domain/*/ package (CI's blocking mutation job)
 make vuln           # govulncheck ./...
 ```
 

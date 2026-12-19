@@ -31,13 +31,13 @@ test.
    carry real degradation logic (nil-use-case 503s, missing-param 400s),
    not just marshalling, so they're held to the same bar.
 3. **Mutation testing** (`make mutation-fast`, gremlins,
-   `./internal/domain` ONLY) — proves the tests actually ASSERT. This
-   repo's domain is `internal/domain/policy` alone (~2100 lines across 6
-   files as of `.gremlins.yaml`'s own comment) — small enough that CI
-   runs one `gremlins unleash ./internal/domain --workers 1
-   --timeout-coefficient 30` pass over the whole thing every push,
-   rather than the mutation-fast/mutation-full split some of the bigger
-   bounded-context repos use. Check `.gremlins.yaml`'s header comment for
+   `./internal/domain` ONLY) — proves the tests actually ASSERT. CI's
+   `mutation-fast` job (every push) and the weekly `mutation` job both run
+   `make mutation-fast`: one `gremlins unleash <pkg> --workers 1
+   --timeout-coefficient 30` per `./internal/domain/*/` package
+   (`MUTATION_FAST_PKGS`: approval, authority, capabilitygraph,
+   controlenvelope, policy), so each package must pass the thresholds on
+   its own. Check `.gremlins.yaml`'s header comment for
    the CURRENT measured baseline (efficacy/mutant-coverage) and when it
    was last re-baselined before assuming today's numbers.
 4. **Architecture fitness tests** (`make arch-test`,
@@ -116,15 +116,14 @@ scratch if you land here again.
 ## Diagnosing a `mutation-fast` CI failure: diff against develop
 
 ```bash
-gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30   # on your branch
-git stash && git checkout origin/develop -- . && gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30   # baseline
+gremlins unleash ./internal/domain/<pkg> --workers 1 --timeout-coefficient 30   # on your branch: the package that failed
+git stash && git checkout origin/develop -- . && gremlins unleash ./internal/domain/<pkg> --workers 1 --timeout-coefficient 30   # baseline
 ```
 
-Only entries NEW on your branch are your regression. This repo has no
-`MUTATION.md` triage file today (unlike some sibling repos) — if you
+Only entries NEW on your branch are your regression. If you
 accept a near-equivalent survivor (a tie-break mutant on an unreachable
-branch, etc.), document it in `.gremlins.yaml`'s own header comment
-alongside the existing baseline note, following that file's established
+branch, etc.), document it in `MUTATION.md` (the per-package triage) and
+in `.gremlins.yaml`'s header comment alongside the existing baseline note, following that file's established
 style, rather than inventing a new file.
 
 ## No Kafka/Postgres integration tests in this repo
@@ -146,8 +145,8 @@ make vuln           # govulncheck ./... — also not in check-all
 
 Per this repo's own `Makefile`, `check-all` is `check coverage arch-test`
 — `mutation-fast` and `vuln` are separate targets, not part of it. CI
-runs all of them regardless (per `.gremlins.yaml`'s comment: "CI's
-mutation-fast job runs exactly this command, every push/PR, blocking"),
+runs all of them regardless (per `.gremlins.yaml`'s comment, CI's
+`mutation-fast` job runs `make mutation-fast` on every push/PR, blocking),
 so a PR can pass your local `make check-all` and still go red in CI on
 mutation or vuln — run those two explicitly too before opening the PR,
 not just check-all.
