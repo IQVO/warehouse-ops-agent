@@ -95,7 +95,6 @@ func fuzzSeeds(f *testing.F, datas ...string) {
 // is off-contract (unreachable), never a zero-value success.
 func FuzzReleaseNextWorkAnswer(f *testing.F) {
 	peer := newFuzzPeer(f)
-	client := NewClient(peer.URL, nil)
 	fuzzSeeds(f, `{"releasedWork":{"workUnitId":"wu-1","cpt":"2026-12-24T09:00:00Z","ref":"o-1"}}`, `{}`, `null`, `[]`, `{"releasedWork":null}`, `{"releasedWork":[]}`)
 	f.Fuzz(func(t *testing.T, data []byte, withProblem bool, status int, typ, title, detail string) {
 		env, ok := fuzzEnvelope(data, withProblem, status, typ, title, detail)
@@ -103,6 +102,9 @@ func FuzzReleaseNextWorkAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		// A fresh client per input: the peer circuit breaker opens after three consecutive
+		// failures, so a client shared across inputs answers "breaker open" for whatever comes next.
+		client := NewClient(peer.URL, nil)
 		got, err := client.ReleaseNextWork(context.Background(), "p1")
 		switch {
 		case withProblem:
@@ -137,7 +139,6 @@ func FuzzReleaseNextWorkAnswer(f *testing.F) {
 // rejected, 400 invalid, anything else unreachable) and success only ever comes from a laborAssigned object.
 func FuzzAssignLaborAnswer(f *testing.F) {
 	peer := newFuzzPeer(f)
-	client := NewLaborClient(peer.URL, nil)
 	fuzzSeeds(f, `{"laborAssigned":{"associateId":"a1","pathId":"p2","assignmentId":"as-1"}}`, `{}`, `null`, `{"laborAssigned":null}`)
 	f.Fuzz(func(t *testing.T, data []byte, withProblem bool, status int, typ, title, detail string) {
 		env, ok := fuzzEnvelope(data, withProblem, status, typ, title, detail)
@@ -145,6 +146,9 @@ func FuzzAssignLaborAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		// A fresh client per input: the peer circuit breaker opens after three consecutive
+		// failures, so a client shared across inputs answers "breaker open" for whatever comes next.
+		client := NewLaborClient(peer.URL, nil)
 		got, err := client.AssignLabor(context.Background(), ports.AssignLaborRequest{AssociateId: "a1", PathId: "p2", ProposalId: "lrp-1", ApprovedBy: "h", AgentId: "ag"})
 		switch {
 		case withProblem:
@@ -230,7 +234,6 @@ func assertRescheduleAccepted(t *testing.T, req ports.RescheduleAppointmentReque
 // one of the port's five typed errors.
 func FuzzRescheduleAnswer(f *testing.F) {
 	peer := newFuzzPeer(f)
-	client := NewDockClient(peer.URL, nil)
 	const ok = `{"appointmentChange":{"operation":"reschedule","appointment":{"appointmentId":"ap-1","doorCode":"D1","windowStart":"2026-12-05T13:00:00Z","windowEnd":"2026-12-05T14:00:00Z","state":"BOOKED","version":4},"initiatedBy":{"via":"agent","proposalId":"ydp-1","approvedBy":"human","agentId":"ag"},"replayed":false}}`
 	fuzzSeeds(f, ok, `{}`, `null`, strings.Replace(ok, `"ydp-1"`, `"other"`, 1), strings.Replace(ok, `"reschedule"`, `"book"`, 1), strings.Replace(ok, `"ap-1"`, `"ap-2"`, 1))
 	req := ports.RescheduleAppointmentRequest{
@@ -243,6 +246,9 @@ func FuzzRescheduleAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		// A fresh client per input: the peer circuit breaker opens after three consecutive
+		// failures, so a client shared across inputs answers "breaker open" for whatever comes next.
+		client := NewDockClient(peer.URL, nil)
 		got, err := client.RescheduleAppointment(context.Background(), req)
 		switch {
 		case err != nil:
@@ -280,7 +286,6 @@ func assertSummary(t *testing.T, got ports.ExceptionSummary) {
 // wrapped ErrExceptionContextUnavailable, never both, and a summary is always consistent (see assertSummary).
 func FuzzOpenExceptionsAnswer(f *testing.F) {
 	peer := newFuzzPeer(f)
-	client := NewExceptionClient(peer.URL, nil)
 	fuzzSeeds(f, `{"exceptions":{"count":1,"cases":[{"caseId":"c1","sourceType":"a.b.C","status":"OPEN","severity":"HIGH","queue":"q","escalated":true}]}}`,
 		`{"exceptions":{"count":0,"cases":[]}}`, `{"exceptions":{"count":2,"cases":[{"caseId":"c1"}]}}`, `{"exceptions":{"count":1,"cases":[{"caseId":""}]}}`,
 		`{"exceptions":{"count":-1,"cases":[]}}`, `{"exceptions":null}`, `{}`, `[]`)
@@ -290,6 +295,9 @@ func FuzzOpenExceptionsAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		// A fresh client per input: the peer circuit breaker opens after three consecutive
+		// failures, so a client shared across inputs answers "breaker open" for whatever comes next.
+		client := NewExceptionClient(peer.URL, nil)
 		got, err := client.OpenExceptions(context.Background(), ports.ExceptionContextQuery{})
 		switch {
 		case err != nil:
