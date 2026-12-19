@@ -1,0 +1,7 @@
+go test fuzz v1
+[]byte("{}")
+bool(true)
+int(163)
+string("0")
+string("0")
+string("0")

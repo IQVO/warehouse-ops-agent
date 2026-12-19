@@ -79,6 +79,25 @@ func fuzzEnvelope(data []byte, withProblem bool, status int, typ, title, detail 
 	return env, true
 }
 
+// sdkDecodable reports whether data survives the A2A SDK's decoding of a data part (encoding/json into
+// map[string]any). Valid JSON can still fail it: a number outside the float64 range (1e1000) makes the
+// SDK refuse the WHOLE message ("result violates A2A spec"), so the client never sees the envelope or its
+// problem and answers the off-contract error, whatever the problem said.
+func sdkDecodable(data []byte) bool {
+	var v any
+	return json.Unmarshal(data, &v) == nil
+}
+
+// assertUndecodableAnswer: an answer the SDK cannot decode is off-contract: exactly the port's unreachable
+// error and the zero value.
+func assertUndecodableAnswer[T comparable](t *testing.T, data []byte, err error, got T, unreachable error) {
+	t.Helper()
+	var zero T
+	if !errors.Is(err, unreachable) || got != zero {
+		t.Fatalf("answer %q the SDK cannot decode: err = %v got %+v, want %v", data, err, got, unreachable)
+	}
+}
+
 func fuzzSeeds(f *testing.F, datas ...string) {
 	f.Helper()
 	for _, d := range datas {
@@ -87,6 +106,19 @@ func fuzzSeeds(f *testing.F, datas ...string) {
 	for _, status := range []int{400, 404, 409, 412, 422, 500, 0, -1} {
 		f.Add([]byte(`{}`), true, status, "https://x/concurrent-update", "title", "detail")
 	}
+	// valid JSON the SDK cannot decode (out of the float64 range): off-contract whatever the problem says
+	f.Add([]byte(`{"x":1e1000}`), true, 409, "https://x/concurrent-update", "title", "detail")
+}
+
+// wantReleaseProblem is the documented problem-to-error mapping of the work-planning client.
+func wantReleaseProblem(status int) error {
+	switch status {
+	case 404:
+		return ports.ErrUnknownWorkPlanningPath
+	case 409:
+		return ports.ErrNoPendingWork
+	}
+	return ports.ErrWorkPlanningUnreachable
 }
 
 // FuzzReleaseNextWorkAnswer: whatever a peer answers to release_next_work, the client never panics and returns
@@ -107,14 +139,10 @@ func FuzzReleaseNextWorkAnswer(f *testing.F) {
 		client := NewClient(peer.URL, nil)
 		got, err := client.ReleaseNextWork(context.Background(), "p1")
 		switch {
+		case !sdkDecodable(data):
+			assertUndecodableAnswer(t, data, err, got, ports.ErrWorkPlanningUnreachable)
 		case withProblem:
-			want := ports.ErrWorkPlanningUnreachable
-			switch status {
-			case 404:
-				want = ports.ErrUnknownWorkPlanningPath
-			case 409:
-				want = ports.ErrNoPendingWork
-			}
+			want := wantReleaseProblem(status)
 			if !errors.Is(err, want) || !strings.Contains(err.Error(), detail) || got != (ports.ReleasedWork{}) {
 				t.Fatalf("problem %d: err = %v, got = %+v, want %v", status, err, got, want)
 			}
@@ -151,6 +179,8 @@ func FuzzAssignLaborAnswer(f *testing.F) {
 		client := NewLaborClient(peer.URL, nil)
 		got, err := client.AssignLabor(context.Background(), ports.AssignLaborRequest{AssociateId: "a1", PathId: "p2", ProposalId: "lrp-1", ApprovedBy: "h", AgentId: "ag"})
 		switch {
+		case !sdkDecodable(data):
+			assertUndecodableAnswer(t, data, err, got, ports.ErrWorkforceAgentUnreachable)
 		case withProblem:
 			want := ports.ErrWorkforceAgentUnreachable
 			switch status {
@@ -251,6 +281,8 @@ func FuzzRescheduleAnswer(f *testing.F) {
 		client := NewDockClient(peer.URL, nil)
 		got, err := client.RescheduleAppointment(context.Background(), req)
 		switch {
+		case !sdkDecodable(data):
+			assertUndecodableAnswer(t, data, err, got, ports.ErrDockAgentUnreachable)
 		case err != nil:
 			if got != (ports.RescheduledAppointment{}) || !isRescheduleTyped(err) {
 				t.Fatalf("error %v with value %+v is not one of the port's typed errors", err, got)
