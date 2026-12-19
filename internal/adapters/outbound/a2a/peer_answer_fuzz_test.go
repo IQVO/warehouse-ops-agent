@@ -66,10 +66,22 @@ func newFuzzPeer(tb testing.TB) *fuzzPeer {
 	return peer
 }
 
-// fuzzEnvelope is the skill-answer envelope for one iteration, or ok=false when the inputs are not a valid
-// JSON document (the wire only ever carries valid UTF-8 JSON).
+// freshBreaker gives the client a closed breaker, so every fuzz iteration is independent of the previous
+// ones. The client (and its cached Agent Card) is shared by the whole run on purpose, but the breaker is
+// state: three consecutive transport failures open it for BreakerOpen and every call in that window is refused
+// with the breaker error instead of the answer under test (the nightly 2026-12-19 findings). The breaker has its
+// own tests (envelope_test.go, TestBreakerRefusalIsTheDocumentedOne).
+func freshBreaker(p *peer) {
+	p.breaker = newPeerBreaker(BreakerInterval, BreakerOpen, "a2a-peer:fuzz")
+}
+
+// fuzzEnvelope is the skill-answer envelope for one iteration, or ok=false when the inputs are not a document
+// a peer can put on the wire: valid UTF-8 JSON whose numbers fit a float64, which is what any JSON encoder
+// emits and what the SDK decodes the answer part into (1E550 is valid JSON, but the client refuses the whole
+// message: an Observation in PBT.md, pinned by TestAnswerBeyondFloat64IsUnreachable).
 func fuzzEnvelope(data []byte, withProblem bool, status int, typ, title, detail string) (map[string]any, bool) {
-	if !utf8.Valid(data) || !json.Valid(data) || !utf8.ValidString(typ) || !utf8.ValidString(title) || !utf8.ValidString(detail) {
+	var decoded any
+	if !utf8.Valid(data) || !json.Valid(data) || json.Unmarshal(data, &decoded) != nil || !utf8.ValidString(typ) || !utf8.ValidString(title) || !utf8.ValidString(detail) {
 		return nil, false
 	}
 	env := map[string]any{"skill": "s", "data": json.RawMessage(data)}
@@ -103,6 +115,7 @@ func FuzzReleaseNextWorkAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		freshBreaker(client.peer)
 		got, err := client.ReleaseNextWork(context.Background(), "p1")
 		switch {
 		case withProblem:
@@ -145,6 +158,7 @@ func FuzzAssignLaborAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		freshBreaker(client.peer)
 		got, err := client.AssignLabor(context.Background(), ports.AssignLaborRequest{AssociateId: "a1", PathId: "p2", ProposalId: "lrp-1", ApprovedBy: "h", AgentId: "ag"})
 		switch {
 		case withProblem:
@@ -243,6 +257,7 @@ func FuzzRescheduleAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		freshBreaker(client.peer)
 		got, err := client.RescheduleAppointment(context.Background(), req)
 		switch {
 		case err != nil:
@@ -290,6 +305,7 @@ func FuzzOpenExceptionsAnswer(f *testing.F) {
 			return
 		}
 		peer.set(env)
+		freshBreaker(client.peer)
 		got, err := client.OpenExceptions(context.Background(), ports.ExceptionContextQuery{})
 		switch {
 		case err != nil:
