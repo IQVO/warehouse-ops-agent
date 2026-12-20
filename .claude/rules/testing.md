@@ -12,7 +12,7 @@ paths:
 go test ./... -race                       # unit tests, no DB/live MCP
 go test ./internal/architecture/... -v    # arch fitness tests (or: make arch-test)
 make coverage                             # coverage run + 90% gate
-make mutation-fast                        # gremlins over ./internal/domain (see .gremlins.yaml); CI's blocking mutation job
+make mutation-fast                        # gremlins once per ./internal/domain/*/ package (see .gremlins.yaml, MUTATION.md); CI's blocking mutation job
 make vuln                                 # govulncheck ./...
 lefthook install                          # once, to activate pre-commit/pre-push git hooks
 ```
