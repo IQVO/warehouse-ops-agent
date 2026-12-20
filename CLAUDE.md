@@ -99,7 +99,7 @@ repeat guard and a peer breaker; `warehouse.goal.id`/`warehouse.goal.hop` on the
 make check-fast   # agent Stop-hook gate: fmt-check vet arch-test + tests of changed pkgs. Run before saying "done"
 make check        # fmt-check vet build lint test (fast pre-commit bundle)
 make check-all    # check + coverage (90% gate) + arch-test + bdd (pre-push gate)
-make mutation-fast  # gremlins over ./internal/domain — CI's blocking job, NOT in check-all
+make mutation-fast  # gremlins once per ./internal/domain/*/ package — CI's blocking job, NOT in check-all
 make vuln           # govulncheck — also NOT in check-all
 make api-lint       # Spectral over apis/openapi.yaml (CI job api-lint)
 make guide-lint     # agent-guide sensor (this file, rules, skills)
