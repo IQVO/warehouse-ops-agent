@@ -118,5 +118,10 @@ func unpackSlot(s string) (start, end time.Time, version int64, ok bool) {
 	if version, err = strconv.ParseInt(ver, 10, 64); err != nil || version < 0 || strconv.FormatInt(version, 10) != ver {
 		return time.Time{}, time.Time{}, 0, false
 	}
+	// An offset can move a window outside the years RFC3339 can write (0000-9999): packSlot could not
+	// format it back.
+	if start.UTC().Year() < 0 || end.UTC().Year() > 9999 {
+		return time.Time{}, time.Time{}, 0, false
+	}
 	return start.UTC(), end.UTC(), version, true
 }
