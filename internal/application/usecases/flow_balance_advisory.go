@@ -198,9 +198,11 @@ func (uc *FlowBalanceAdvisory) arbitrate(ctx context.Context, logger *slog.Logge
 	}
 	arb := policy.Arbitrate(det, proposal, err, mode)
 
+	trigger := triggerFrom(ctx)
 	attrs := []any{
 		keyPathID, sanitizeForLog(pathId),
 		"mode", string(mode),
+		"trigger", trigger,
 		"source", string(arb.Source),
 		"model", sanitizeForLog(plan.Model),
 		"latency_ms", time.Since(started).Milliseconds(),
@@ -218,7 +220,7 @@ func (uc *FlowBalanceAdvisory) arbitrate(ctx context.Context, logger *slog.Logge
 	}
 	logger.Info("flow_balance_advisory: llm arbitration", attrs...)
 	if uc.Metrics != nil {
-		uc.Metrics.RecordArbitration(ctx, "flow_balance_advisory", string(mode), string(arb.Source), arb.Agree)
+		uc.Metrics.RecordArbitration(ctx, "flow_balance_advisory", string(mode), string(arb.Source), trigger, arb.Agree)
 	}
 	result := arb.Decision
 	result.Source = arb.Source

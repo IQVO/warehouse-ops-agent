@@ -178,6 +178,15 @@ error. See
 [ADR 0004](docs/docs/adr/0004-llm-reasoner-behind-the-policy-layer.md) for
 the full design and rationale.
 
+Telemetry and the shadow sampler (ADR 0038): the adapter records
+`gen_ai.client.token.usage` and `gen_ai.client.operation.duration` per
+Messages API call through `ports.GenAIMetrics` (`error.type` one of
+timeout, http_4xx, http_5xx, breaker_open, transport).
+`ops_agent.llm.arbitrations` and `ops_agent.llm.agreement` carry
+`trigger=request|sampler`. `usecases.ShadowSampler` (shadow mode only)
+reuses FlowBalanceAdvisory and DailyBrief, runs each sample as its own
+control-envelope goal and stays read-only.
+
 ### Reasoner-path resilience (ADR 0011)
 
 The outbound Anthropic Messages API call inside

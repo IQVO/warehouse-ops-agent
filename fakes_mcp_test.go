@@ -181,8 +181,8 @@ func (f *fakeReasoner) Reason(_ context.Context, brief ports.Brief) (ports.Plan,
 }
 
 type arbitrationRecord struct {
-	useCase, mode, source string
-	agree                 *bool
+	useCase, mode, source, trigger string
+	agree                          *bool
 }
 
 // fakeMetrics is the ports.ArbitrationMetrics a scenario can inspect.
@@ -191,10 +191,10 @@ type fakeMetrics struct {
 	records []arbitrationRecord
 }
 
-func (f *fakeMetrics) RecordArbitration(_ context.Context, useCase, mode, source string, agree *bool) {
+func (f *fakeMetrics) RecordArbitration(_ context.Context, useCase, mode, source, trigger string, agree *bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.records = append(f.records, arbitrationRecord{useCase: useCase, mode: mode, source: source, agree: agree})
+	f.records = append(f.records, arbitrationRecord{useCase: useCase, mode: mode, source: source, trigger: trigger, agree: agree})
 }
 
 func agreementWord(agree *bool) string {

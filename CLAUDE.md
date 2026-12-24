@@ -82,9 +82,15 @@ repeat guard and a peer breaker; `warehouse.goal.id`/`warehouse.goal.hop` on the
   stay hand-documented in `docs/docs/mcp/tools.md`.
 - **Tests: no env-var skip gates.** The `-tags=integration` tests boot real
   MCP Streamable HTTP endpoints in-process (never an env var or `t.Skip`);
-  reasoner tests use a fake Anthropic server. A future live-Anthropic test
-  must sit behind the `integration` build tag (ADR 0004); an integration test
+  reasoner tests use a fake Anthropic server. The live-Anthropic evaluation
+  `TestModelEval` sits behind the `modeleval` build tag and runs only in the
+  nightly `model-evals.yml`, never in a PR job (ADR 0039); an integration test
   that needs Postgres or Kafka must use testcontainers.
+- **Reasoner guards keep `make evals` green** (ADR 0039): `evals/` holds the
+  blocking prompt-injection / hostile-model suite `TestInjection*` (CI
+  `evals-tests`). A new guard (allow-list, tool budget, repeat guard, turn
+  bound, `ValidatePlan`, the rationale check) gets a `TestInjection` scenario;
+  an incident gets an `evals/cases` line.
   Unit tests use fakes — no DB, no live MCP. Coverage gate is 90%.
 
 ## Commands

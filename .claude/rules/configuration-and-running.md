@@ -55,7 +55,11 @@ LLM reasoner (ADR 0004): `LLM_MODE` (`off`/`shadow`/`on`, default `off`),
 `LLM_MODEL` (default `claude-sonnet-4-5`), `LLM_TIMEOUT` (default `8s`),
 `LLM_BASE_URL` (tests/proxies), `LLM_TOOL_ALLOWLIST` (comma-separated
 `<upstream>/<tool>`, defaults to the five read tools the deterministic path
-already uses).
+already uses), `LLM_SHADOW_SAMPLE_INTERVAL` (Go duration, default `15m`,
+`>= 1m`; malformed or smaller stops startup in every mode; used only when
+`LLM_MODE=shadow`: samples each `DAILY_BRIEF_PATH_TARGETS` entry that has a
+building and shift, plus the daily brief, ADR 0038; chart value
+`llm.shadowSampleInterval`).
 
 ## Run standalone, pointed at the fleet's MCP servers
 
@@ -74,7 +78,7 @@ curl -s http://localhost:8096/daily-brief | jq .
 
 ## Or run against the full fleet via the shared e2e harness
 
-Needs the warehouse-infra kind cluster up (Kafka is its shared broker at
+Needs the warehouse-infra k3s cluster up (Kafka is its shared broker at
 localhost:9092). Use this rather than standing up every upstream MCP server
 by hand:
 

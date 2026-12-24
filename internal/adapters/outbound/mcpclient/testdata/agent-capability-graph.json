@@ -10,9 +10,9 @@
       "name": "advertised_availability",
       "action": "advertised",
       "resource": "availability",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "dock-scheduling",
@@ -90,9 +90,9 @@
       "name": "assignment_detail",
       "action": "assignment",
       "resource": "detail",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "labor-performance",
@@ -100,9 +100,19 @@
       "name": "associate_scorecard",
       "action": "associate",
       "resource": "scorecard",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "audit_load",
+      "action": "audit",
+      "resource": "load",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "fulfillment-execution",
@@ -110,9 +120,9 @@
       "name": "backlog_status",
       "action": "backlog",
       "resource": "status",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "dock-scheduling",
@@ -180,9 +190,9 @@
       "name": "check_availability",
       "action": "check",
       "resource": "availability",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "inventory-storage",
@@ -190,9 +200,9 @@
       "name": "check_availability",
       "action": "check",
       "resource": "availability",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "offer-availability",
@@ -220,9 +230,9 @@
       "name": "checkout_session_status",
       "action": "checkout",
       "resource": "session_status",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "equipment-emulator",
@@ -250,9 +260,9 @@
       "name": "complete_task",
       "action": "complete",
       "resource": "task",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "fulfillment-execution",
@@ -260,9 +270,9 @@
       "name": "complete_task",
       "action": "complete",
       "resource": "task",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "material-flow-control",
@@ -273,6 +283,16 @@
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "create_capacity_plan",
+      "action": "create",
+      "resource": "capacity_plan",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
     },
     {
       "context": "storefront-bff",
@@ -295,6 +315,16 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "declare_inbound_labour_standard",
+      "action": "declare",
+      "resource": "inbound_labour_standard",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
       "context": "product-master",
       "surface": "a2a",
       "name": "declare_pack_level",
@@ -315,14 +345,34 @@
       "confirmation": "human"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "declare_station_standard",
+      "action": "declare",
+      "resource": "station_standard",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "detect_stranded_reservation",
+      "action": "detect",
+      "resource": "stranded_reservation",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "fulfillment-execution",
       "surface": "mcp",
       "name": "diagnose_stuck_tasks",
       "action": "diagnose",
       "resource": "stuck_tasks",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "iqvo-assets-control",
@@ -380,9 +430,9 @@
       "name": "estimate_travel_distance",
       "action": "estimate",
       "resource": "travel_distance",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "warehouse-planning",
@@ -390,9 +440,29 @@
       "name": "evaluate_capacity_plan",
       "action": "evaluate",
       "resource": "capacity_plan",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "a2a",
+      "name": "explain_element",
+      "action": "explain",
+      "resource": "element",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "explain_network_imbalance",
+      "action": "explain",
+      "resource": "network_imbalance",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "payment-provider-simulator",
@@ -415,6 +485,16 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "explain_travel_factor",
+      "action": "explain",
+      "resource": "travel_factor",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "offer-availability",
       "surface": "a2a",
       "name": "feed_outcome",
@@ -430,9 +510,9 @@
       "name": "find_assignments",
       "action": "find",
       "resource": "assignments",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "iqvo-assets-control",
@@ -460,9 +540,9 @@
       "name": "find_claimable_work",
       "action": "find",
       "resource": "claimable_work",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "iqvo-assets-control",
@@ -485,11 +565,31 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "find_master_data_gaps",
+      "action": "find",
+      "resource": "master_data_gaps",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "node-topology",
       "surface": "a2a",
       "name": "find_nodes",
       "action": "find",
       "resource": "nodes",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "find_path",
+      "action": "find",
+      "resource": "path",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -520,9 +620,19 @@
       "name": "find_stuck_transfers",
       "action": "find",
       "resource": "stuck_transfers",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "network-inventory-planning",
+      "surface": "mcp",
+      "name": "find_stuck_transfers",
+      "action": "find",
+      "resource": "stuck_transfers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "wes-work-planning",
@@ -530,9 +640,9 @@
       "name": "flow_status",
       "action": "flow",
       "resource": "status",
-      "authority": null,
+      "authority": "L2",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "slotting-optimization",
@@ -540,6 +650,16 @@
       "name": "forward_slot_map",
       "action": "forward",
       "resource": "slot_map",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "network-fulfillment",
+      "surface": "mcp",
+      "name": "get_acknowledgement_report",
+      "action": "get",
+      "resource": "acknowledgement_report",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -560,6 +680,26 @@
       "name": "get_appointment",
       "action": "get",
       "resource": "appointment",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "a2a",
+      "name": "get_area_closure",
+      "action": "get",
+      "resource": "area_closure",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "mcp",
+      "name": "get_area_closure",
+      "action": "get",
+      "resource": "area_closure",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -610,9 +750,9 @@
       "name": "get_assignment",
       "action": "get",
       "resource": "assignment",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "labor-performance",
@@ -620,9 +760,9 @@
       "name": "get_associate_scorecard",
       "action": "get",
       "resource": "associate_scorecard",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "wes-work-planning",
@@ -630,9 +770,19 @@
       "name": "get_backlog_telemetry",
       "action": "get",
       "resource": "backlog_telemetry",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
+    },
+    {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "get_bill_of_lading",
+      "action": "get",
+      "resource": "bill_of_lading",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "inventory-storage",
@@ -640,9 +790,39 @@
       "name": "get_bin_occupancy",
       "action": "get",
       "resource": "bin_occupancy",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_briefing",
+      "action": "get",
+      "resource": "briefing",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_capacity_plan",
+      "action": "get",
+      "resource": "capacity_plan",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_capacity_plan_variance",
+      "action": "get",
+      "resource": "capacity_plan_variance",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "dock-scheduling",
@@ -705,6 +885,16 @@
       "confirmation": "none"
     },
     {
+      "context": "checkout",
+      "surface": "mcp",
+      "name": "get_checkout_session",
+      "action": "get",
+      "resource": "checkout_session",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "equipment-emulator",
       "surface": "mcp",
       "name": "get_clock",
@@ -715,14 +905,24 @@
       "confirmation": "none"
     },
     {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "get_closure_checklist",
+      "action": "get",
+      "resource": "closure_checklist",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "inventory-storage",
       "surface": "mcp",
       "name": "get_container",
       "action": "get",
       "resource": "container",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "iqvo-assets-control",
@@ -775,6 +975,16 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_daily_brief",
+      "action": "get",
+      "resource": "daily_brief",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "delivery-promise",
       "surface": "mcp",
       "name": "get_delivery_offer",
@@ -790,9 +1000,9 @@
       "name": "get_departure",
       "action": "get",
       "resource": "departure",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "linehaul-transportation",
@@ -800,9 +1010,9 @@
       "name": "get_departure",
       "action": "get",
       "resource": "departure",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "returns-processing",
@@ -845,6 +1055,16 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_effective_process_capacity",
+      "action": "get",
+      "resource": "effective_process_capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "exception-management",
       "surface": "mcp",
       "name": "get_exception",
@@ -860,6 +1080,16 @@
       "name": "get_exception_policies",
       "action": "get",
       "resource": "exception_policies",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_expected_demand",
+      "action": "get",
+      "resource": "expected_demand",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -890,6 +1120,16 @@
       "name": "get_flow",
       "action": "get",
       "resource": "flow",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_flow_balance_exception",
+      "action": "get",
+      "resource": "flow_balance_exception",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -935,6 +1175,26 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_inbound_demand",
+      "action": "get",
+      "resource": "inbound_demand",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_inbound_outlook",
+      "action": "get",
+      "resource": "inbound_outlook",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "seller-inbound",
       "surface": "mcp",
       "name": "get_inbound_plan",
@@ -975,6 +1235,16 @@
       "confirmation": "none"
     },
     {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_integration_options",
+      "action": "get",
+      "resource": "integration_options",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "offer-availability",
       "surface": "mcp",
       "name": "get_inventory_feed",
@@ -995,14 +1265,24 @@
       "confirmation": "none"
     },
     {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "get_journey",
+      "action": "get",
+      "resource": "journey",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "shipping-and-tracking",
       "surface": "a2a",
       "name": "get_journey",
       "action": "get",
       "resource": "journey",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "shipping-and-tracking",
@@ -1010,9 +1290,9 @@
       "name": "get_journey",
       "action": "get",
       "resource": "journey",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "labor-performance",
@@ -1020,9 +1300,9 @@
       "name": "get_labor_standard",
       "action": "get",
       "resource": "labor_standard",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "amr-fleet-control",
@@ -1040,6 +1320,16 @@
       "name": "get_leg",
       "action": "get",
       "resource": "leg",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "get_load",
+      "action": "get",
+      "resource": "load",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -1050,6 +1340,36 @@
       "name": "get_message",
       "action": "get",
       "resource": "message",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_network_node_outlook",
+      "action": "get",
+      "resource": "network_node_outlook",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "network-fulfillment",
+      "surface": "mcp",
+      "name": "get_network_order",
+      "action": "get",
+      "resource": "network_order",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_network_order_outlook",
+      "action": "get",
+      "resource": "network_order_outlook",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -1245,14 +1565,24 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_process_path_capacity",
+      "action": "get",
+      "resource": "process_path_capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "product-discovery",
       "surface": "a2a",
       "name": "get_product",
       "action": "get",
       "resource": "product",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "product-discovery",
@@ -1360,9 +1690,9 @@
       "name": "get_queue_status",
       "action": "get",
       "resource": "queue_status",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "wes-work-planning",
@@ -1370,9 +1700,9 @@
       "name": "get_rebalance_recommendation",
       "action": "get",
       "resource": "rebalance_recommendation",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "inbound-receiving",
@@ -1420,9 +1750,9 @@
       "name": "get_relocation",
       "action": "get",
       "resource": "relocation",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "pick-face-replenishment",
@@ -1475,6 +1805,16 @@
       "confirmation": "none"
     },
     {
+      "context": "customer-returns",
+      "surface": "mcp",
+      "name": "get_return_authorization",
+      "action": "get",
+      "resource": "return_authorization",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "amr-fleet-control",
       "surface": "a2a",
       "name": "get_robot",
@@ -1510,9 +1850,9 @@
       "name": "get_route",
       "action": "get",
       "resource": "route",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "last-mile-delivery",
@@ -1520,9 +1860,9 @@
       "name": "get_route",
       "action": "get",
       "resource": "route",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "equipment-emulator",
@@ -1540,9 +1880,9 @@
       "name": "get_scorecard",
       "action": "get",
       "resource": "scorecard",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "seller-inbound",
@@ -1590,9 +1930,9 @@
       "name": "get_site_layout",
       "action": "get",
       "resource": "site_layout",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "task-interleaving",
@@ -1675,6 +2015,16 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "get_storage_capacity",
+      "action": "get",
+      "resource": "storage_capacity",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "asrs-control",
       "surface": "mcp",
       "name": "get_storage_job",
@@ -1700,9 +2050,9 @@
       "name": "get_task_type_performance",
       "action": "get",
       "resource": "task_type_performance",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "labor-performance",
@@ -1710,9 +2060,9 @@
       "name": "get_task_type_utilization",
       "action": "get",
       "resource": "task_type_utilization",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "yard-management",
@@ -1730,6 +2080,26 @@
       "name": "get_transaction",
       "action": "get",
       "resource": "transaction",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "network-inventory-planning",
+      "surface": "mcp",
+      "name": "get_transfer",
+      "action": "get",
+      "resource": "transfer",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_transfer_status",
+      "action": "get",
+      "resource": "transfer_status",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -1780,9 +2150,9 @@
       "name": "get_wave_stops",
       "action": "get",
       "resource": "wave_stops",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "fulfillment-execution",
@@ -1790,9 +2160,9 @@
       "name": "get_work_batch",
       "action": "get",
       "resource": "work_batch",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "yard-management",
@@ -1800,6 +2170,16 @@
       "name": "get_yard_board",
       "action": "get",
       "resource": "yard_board",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "get_yard_dock_brief",
+      "action": "get",
+      "resource": "yard_dock_brief",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -1830,9 +2210,9 @@
       "name": "get_zone_grid",
       "action": "get",
       "resource": "zone_grid",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "facility-layout",
@@ -1840,9 +2220,9 @@
       "name": "get_zone_travel_graph",
       "action": "get",
       "resource": "zone_travel_graph",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "seller-inbound",
@@ -1885,6 +2265,26 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "labor_reallocation_outlook",
+      "action": "labor",
+      "resource": "reallocation_outlook",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "lift_area_restriction",
+      "action": "lift",
+      "resource": "area_restriction",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
       "context": "iqvo-assets-control",
       "surface": "mcp",
       "name": "list_agent_surfaces",
@@ -1915,6 +2315,26 @@
       "confirmation": "none"
     },
     {
+      "context": "amr-fleet-control",
+      "surface": "a2a",
+      "name": "list_area_closures",
+      "action": "list",
+      "resource": "area_closures",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "amr-fleet-control",
+      "surface": "mcp",
+      "name": "list_area_closures",
+      "action": "list",
+      "resource": "area_closures",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "inbound-receiving",
       "surface": "mcp",
       "name": "list_asns",
@@ -1940,9 +2360,9 @@
       "name": "list_assignments",
       "action": "list",
       "resource": "assignments",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "dock-scheduling",
@@ -1950,6 +2370,16 @@
       "name": "list_at_risk_appointments",
       "action": "list",
       "resource": "at_risk_appointments",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "network-fulfillment",
+      "surface": "mcp",
+      "name": "list_capability_offers",
+      "action": "list",
+      "resource": "capability_offers",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -2010,9 +2440,9 @@
       "name": "list_departures",
       "action": "list",
       "resource": "departures",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "linehaul-transportation",
@@ -2020,9 +2450,9 @@
       "name": "list_departures",
       "action": "list",
       "resource": "departures",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "inbound-receiving",
@@ -2080,9 +2510,9 @@
       "name": "list_functional_locations",
       "action": "list",
       "resource": "functional_locations",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "yard-management",
@@ -2100,9 +2530,9 @@
       "name": "list_held_stock",
       "action": "list",
       "resource": "held_stock",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "task-interleaving",
@@ -2110,6 +2540,16 @@
       "name": "list_hints",
       "action": "list",
       "resource": "hints",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "mcp",
+      "name": "list_journeys",
+      "action": "list",
+      "resource": "journeys",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -2135,11 +2575,31 @@
       "confirmation": "none"
     },
     {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "list_loads",
+      "action": "list",
+      "resource": "loads",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "yard-management",
       "surface": "mcp",
       "name": "list_moves",
       "action": "list",
       "resource": "moves",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "network-fulfillment",
+      "surface": "mcp",
+      "name": "list_network_orders",
+      "action": "list",
+      "resource": "network_orders",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -2156,6 +2616,16 @@
     },
     {
       "context": "exception-management",
+      "surface": "mcp",
+      "name": "list_open_exceptions",
+      "action": "list",
+      "resource": "open_exceptions",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
       "surface": "mcp",
       "name": "list_open_exceptions",
       "action": "list",
@@ -2345,6 +2815,16 @@
       "confirmation": "none"
     },
     {
+      "context": "customer-returns",
+      "surface": "mcp",
+      "name": "list_return_authorizations",
+      "action": "list",
+      "resource": "return_authorizations",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "returns-processing",
       "surface": "mcp",
       "name": "list_returns_by_order",
@@ -2390,9 +2870,9 @@
       "name": "list_scorecards_by_grade",
       "action": "list",
       "resource": "scorecards_by_grade",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "shopping-cart",
@@ -2420,9 +2900,9 @@
       "name": "list_sites",
       "action": "list",
       "resource": "sites",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "slotting-optimization",
@@ -2440,6 +2920,16 @@
       "name": "list_specifications",
       "action": "list",
       "resource": "specifications",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "list_station_standards",
+      "action": "list",
+      "resource": "station_standards",
       "authority": "L1",
       "changesState": false,
       "confirmation": "none"
@@ -2495,6 +2985,16 @@
       "confirmation": "none"
     },
     {
+      "context": "network-inventory-planning",
+      "surface": "mcp",
+      "name": "list_transfers",
+      "action": "list",
+      "resource": "transfers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "vendor-connectivity",
       "surface": "mcp",
       "name": "list_vendor_nodes",
@@ -2520,9 +3020,9 @@
       "name": "list_waves",
       "action": "list",
       "resource": "waves",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "last-mile-delivery",
@@ -2530,9 +3030,19 @@
       "name": "list_waves",
       "action": "list",
       "resource": "waves",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "loads_at_risk",
+      "action": "loads",
+      "resource": "at_risk",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "payment-provider-simulator",
@@ -2545,14 +3055,24 @@
       "confirmation": "human"
     },
     {
+      "context": "outbound-shipping",
+      "surface": "mcp",
+      "name": "missed_loads",
+      "action": "missed",
+      "resource": "loads",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "network-fulfillment",
       "surface": "a2a",
       "name": "network_demand_status",
       "action": "network",
       "resource": "demand_status",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "node-performance",
@@ -2560,9 +3080,9 @@
       "name": "node_performance",
       "action": "node",
       "resource": "performance",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "node-performance",
@@ -2570,9 +3090,9 @@
       "name": "nodes_by_grade",
       "action": "nodes",
       "resource": "by_grade",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "yard-management",
@@ -2610,9 +3130,29 @@
       "name": "path_capacity",
       "action": "path",
       "resource": "capacity",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "mcp",
+      "name": "peek_backlog_telemetry",
+      "action": "peek",
+      "resource": "backlog_telemetry",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
+      "context": "wes-work-planning",
+      "surface": "mcp",
+      "name": "peek_rebalance_recommendation",
+      "action": "peek",
+      "resource": "rebalance_recommendation",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "pick-face-replenishment",
@@ -2633,6 +3173,16 @@
       "authority": "L3",
       "changesState": true,
       "confirmation": "human"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "a2a",
+      "name": "plan_integration",
+      "action": "plan",
+      "resource": "integration",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "vendor-connectivity",
@@ -2735,6 +3285,16 @@
       "confirmation": "none"
     },
     {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "propose_reschedule_appointment",
+      "action": "propose",
+      "resource": "reschedule_appointment",
+      "authority": "L2",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "dock-scheduling",
       "surface": "mcp",
       "name": "propose_reschedule_plan",
@@ -2743,6 +3303,16 @@
       "authority": "L2",
       "changesState": false,
       "confirmation": "none"
+    },
+    {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "publish_capacity_plan",
+      "action": "publish",
+      "resource": "capacity_plan",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
     },
     {
       "context": "pricing",
@@ -2805,6 +3375,16 @@
       "confirmation": "human"
     },
     {
+      "context": "warehouse-planning",
+      "surface": "mcp",
+      "name": "register_process_capacity_constraint",
+      "action": "register",
+      "resource": "process_capacity_constraint",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
       "context": "dock-scheduling",
       "surface": "mcp",
       "name": "reinstate_carrier",
@@ -2830,9 +3410,9 @@
       "name": "release_next_work",
       "action": "release",
       "resource": "next_work",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "wes-work-planning",
@@ -2840,9 +3420,9 @@
       "name": "release_next_work",
       "action": "release",
       "resource": "next_work",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "yard-management",
@@ -2870,6 +3450,16 @@
       "name": "report_eta",
       "action": "report",
       "resource": "eta",
+      "authority": "L3",
+      "changesState": true,
+      "confirmation": "human"
+    },
+    {
+      "context": "material-flow-control",
+      "surface": "mcp",
+      "name": "request_area_restriction",
+      "action": "request",
+      "resource": "area_restriction",
       "authority": "L3",
       "changesState": true,
       "confirmation": "human"
@@ -2970,9 +3560,9 @@
       "name": "revoke_reservation",
       "action": "revoke",
       "resource": "reservation",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "inventory-storage",
@@ -2980,9 +3570,9 @@
       "name": "revoke_reservation",
       "action": "revoke",
       "resource": "reservation",
-      "authority": null,
+      "authority": "L3",
       "changesState": true,
-      "confirmation": "unclassified"
+      "confirmation": "human"
     },
     {
       "context": "equipment-emulator",
@@ -3005,6 +3595,16 @@
       "confirmation": "none"
     },
     {
+      "context": "iqvo-assets-control",
+      "surface": "a2a",
+      "name": "search_catalog",
+      "action": "search",
+      "resource": "catalog",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "storefront-bff",
       "surface": "mcp",
       "name": "search_catalog",
@@ -3020,9 +3620,9 @@
       "name": "search_products",
       "action": "search",
       "resource": "products",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "product-discovery",
@@ -3075,6 +3675,16 @@
       "confirmation": "none"
     },
     {
+      "context": "network-inventory-planning",
+      "surface": "mcp",
+      "name": "simulate_transfer_options",
+      "action": "simulate",
+      "resource": "transfer_options",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
+    },
+    {
       "context": "task-interleaving",
       "surface": "a2a",
       "name": "site_interleaving_overview",
@@ -3090,9 +3700,9 @@
       "name": "site_layout",
       "action": "site",
       "resource": "layout",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "exception-management",
@@ -3180,9 +3790,19 @@
       "name": "task_type_status",
       "action": "task",
       "resource": "type_status",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "iqvo-assets-control",
+      "surface": "a2a",
+      "name": "trace_connection",
+      "action": "trace",
+      "resource": "connection",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "network-inventory-planning",
@@ -3190,9 +3810,9 @@
       "name": "transfer_status",
       "action": "transfer",
       "resource": "status",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
     },
     {
       "context": "material-flow-control",
@@ -3210,9 +3830,19 @@
       "name": "travel_distance",
       "action": "travel",
       "resource": "distance",
-      "authority": null,
+      "authority": "L1",
       "changesState": false,
-      "confirmation": "unclassified"
+      "confirmation": "none"
+    },
+    {
+      "context": "warehouse-ops-agent",
+      "surface": "mcp",
+      "name": "triage_stuck_transfers",
+      "action": "triage",
+      "resource": "stuck_transfers",
+      "authority": "L1",
+      "changesState": false,
+      "confirmation": "none"
     },
     {
       "context": "storefront-bff",
@@ -3278,6 +3908,14 @@
     },
     {
       "action": "get",
+      "resource": "journey",
+      "contexts": [
+        "iqvo-assets-control",
+        "shipping-and-tracking"
+      ]
+    },
+    {
+      "action": "get",
       "resource": "order",
       "contexts": [
         "customer-ordering",
@@ -3319,10 +3957,26 @@
     },
     {
       "action": "list",
+      "resource": "open_exceptions",
+      "contexts": [
+        "exception-management",
+        "warehouse-ops-agent"
+      ]
+    },
+    {
+      "action": "list",
       "resource": "scenarios",
       "contexts": [
         "equipment-emulator",
         "payment-provider-simulator"
+      ]
+    },
+    {
+      "action": "search",
+      "resource": "catalog",
+      "contexts": [
+        "iqvo-assets-control",
+        "storefront-bff"
       ]
     }
   ]

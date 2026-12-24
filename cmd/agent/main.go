@@ -83,6 +83,11 @@ func run() error {
 	if err := wireReasoner(rootCtx, cfg, logger, decision.flowBalance); err != nil {
 		return err
 	}
+	// ADR 0038: in LLM_MODE=shadow a background sampler feeds the agreement
+	// counter; it stops when run returns (after the server drained).
+	samplerCtx, stopSampler := context.WithCancel(rootCtx)
+	defer stopSampler()
+	startShadowSampler(samplerCtx, cfg, logger, decision)
 
 	releaseWork, err := newReleaseWork(cfg, logger, decision.flowBalance)
 	if err != nil {

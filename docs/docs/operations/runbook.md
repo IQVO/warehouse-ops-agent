@@ -112,7 +112,13 @@ Startup order in `cmd/agent/main.go` (`run`):
    status 1. In `shadow` or `on` mode it then calls `tools/list` on the
    allow-listed upstreams, bounded by 15 s. A failed discovery is logged
    (`llm reasoner: tool discovery failed for an upstream`) and is not fatal.
-6. Log `warehouse-ops-agent listening` with one
+   The `llm reasoner configured` line names the resolved model (the
+   `claude-sonnet-4-5` default when `LLM_MODEL` is empty).
+6. In `shadow` mode only, start the shadow sampler in its own goroutine
+   (`llm shadow sampler started`, with `interval` and `paths`). It never
+   delays readiness, takes its first sample one interval later, and stops
+   when the server has drained ([ADR 0038](../adr/0038-shadow-sampler-and-genai-telemetry.md)).
+7. Log `warehouse-ops-agent listening` with one
    `*_endpoint_configured` boolean per MCP upstream and the number of path
    targets, then serve.
 
@@ -138,7 +144,10 @@ calls per path target (five when warehouse-planning is configured), each
 over a fresh MCP session with a 10 s timeout.
 In `shadow` or `on` mode each flow-balance request also makes up to six
 Anthropic calls, and the circuit breaker is per process, so every replica
-trips independently.
+trips independently. In `shadow` mode every replica also runs its own shadow
+sampler: one reasoner run per sampleable path target plus one daily brief
+every `LLM_SHADOW_SAMPLE_INTERVAL` (default 15 m), so N replicas sample N
+times.
 
 ## Upstream dependencies at a glance
 
@@ -190,7 +199,11 @@ should read `true`, and `GET /master-data-gaps` should stop answering
    `tools` list shows which allow-listed tools were discovered.
 3. In `shadow`, compare `ops_agent_llm_agreement_total{agree="true"}` with
    the total for `use_case="flow_balance_advisory"` before moving to `on`
-   ([Observability](./observability.md)).
+   ([Observability](./observability.md)). The shadow sampler supplies these
+   samples without organic traffic (`trigger="sampler"`); one
+   `llm shadow sample` log line per sample shows its `goal_id`, `pathId` and
+   `outcome`. Tune the rate with `llm.shadowSampleInterval` (at least `1m`),
+   and watch the spend on `gen_ai_client_token_usage`.
 4. To stop calling the model immediately, set `llm.mode` back to `off`.
    The deterministic policy is unchanged by the mode.
 

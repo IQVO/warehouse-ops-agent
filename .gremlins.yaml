@@ -1,31 +1,32 @@
 # gremlins (github.com/go-gremlins/gremlins) configuration for
-# warehouse-ops-agent's decision-policy domain layer
-# (internal/domain/policy). Discovered automatically at the Go module root.
+# warehouse-ops-agent's domain layer (internal/domain/*). Discovered
+# automatically at the Go module root.
 #
-# This repo's domain is small enough (~2100 lines across 6 policy files)
-# that a single `gremlins unleash ./internal/domain --workers 1
-# --timeout-coefficient 30` run over the WHOLE domain completes in well
-# under a minute — there is no need for a separate mutation-fast/mutation
-# split the way the bigger bounded-context repos do it. CI's mutation-fast
-# job runs exactly this command, every push/PR (blocking).
+# CI's mutation-fast job (every push/PR, blocking) and the weekly mutation
+# job run `make mutation-fast`: one `gremlins unleash <pkg> --workers 1
+# --timeout-coefficient 30` per ./internal/domain/*/ package
+# (MUTATION_FAST_PKGS in the Makefile), so EACH package must pass the
+# thresholds below on its own. Until 2026-12 it was one aggregate run over
+# ./internal/domain, which let a strong package carry a weak one.
 #
-# Measured on 2026-09-14 with gremlins v0.6.0 (workers 1,
-# timeout-coefficient 30):
-#   ./internal/domain -> 97 mutants, killed 76 / lived 18 / not covered 3,
-#   efficacy 80.85%, mutant-coverage 96.91%, ~49s
-# The 18 lived + 3 not-covered mutants concentrate in
-# policy/utilization_correlation.go's arithmetic/boundary conditionals
-# (the DetectCoachingFlag threshold math) — killing them is tracked as
-# follow-up domain-test hardening; the gate below locks in TODAY's measured
-# score so neither number can silently regress in the meantime.
+# Measured on 2026-12-19 with gremlins v0.6.0 (workers 1,
+# timeout-coefficient 30), per package (MUTATION.md has before/after and
+# every survivor):
+#   approval         63 killed / 0 lived / 0 not covered  100.00 / 100.00
+#   authority        no mutants
+#   capabilitygraph  15 / 0 / 0                            100.00 / 100.00
+#   controlenvelope  19 / 0 / 0                            100.00 / 100.00
+#   policy          289 / 26 / 10                           91.75 /  96.92
+# policy is the weakest package and sets the floor; its remaining survivors
+# are mostly equivalent tie-break comparators and tagless-switch coverage
+# artefacts (MUTATION.md).
 #
 # NOTE on the comparison: gremlins fails when the MEASURED value is <= the
 # threshold (a run measuring 100.00% against a threshold of 100 exits with
 # "ERROR: below efficacy-threshold"), so the threshold must sit strictly
-# below what we can meet today. 80/96 is therefore the tightest useful
-# value pair: it locks in the measured 80.85/96.91 and goes red the moment
-# a previously-killed mutant survives. Ratchet the thresholds upward
-# alongside any test-quality improvement work on utilization_correlation.go.
+# below what every package meets today. Thresholds are plain numbers: a
+# quoted value is read as 0 and never gates. Ratchet them upward alongside
+# test-quality work on policy; never lower them.
 
 silent: false
 

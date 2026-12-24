@@ -1,6 +1,7 @@
 bin/
 .env
 coverage.out
+evals/out/
 /agent
 /warehouse-ops-agent
 .claude/settings.local.json

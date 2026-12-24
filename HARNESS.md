@@ -46,8 +46,8 @@ delivery jobs (push to `main` only), not sensors.
 | `integration` | `go test -tags=integration ./...` (real MCP Streamable HTTP endpoints) | PR + push (develop, main) | yes (required check) |
 | `arch-test` | architecture fitness tests (`go test ./internal/architecture/...`, listed below) | PR + push (develop, main) | yes (required check) |
 | `drift` | continuous drift: deadcode, `go mod tidy -diff`, coverage-quality (high coverage + surviving mutant) | weekly schedule (Mon 06:00 UTC) + manual dispatch | no (advisory; opens a `harness:red` issue on failure) |
-| `mutation-fast` | gremlins (`gremlins unleash ./internal/domain`), thresholds in `.gremlins.yaml` | PR + push (develop, main) | yes (required check) |
-| `mutation` | gremlins over the full domain layer (`gremlins unleash ./internal/domain`) | weekly schedule (Mon 06:00 UTC) + manual dispatch | no (advisory; opens a `harness:red` issue on failure) |
+| `mutation-fast` | gremlins per domain package (`make mutation-fast` loops `./internal/domain/*/`), thresholds in `.gremlins.yaml`, numbers in `MUTATION.md` | PR + push (develop, main) | yes (required check) |
+| `mutation` | the same per-package loop (`make mutation-fast`) | weekly schedule (Mon 06:00 UTC) + manual dispatch | no (advisory; opens a `harness:red` issue on failure) |
 | `api-lint` | Spectral (`.spectral.yaml`, `--fail-severity=warn`) over `apis/openapi.yaml` | PR + push (develop, main) | yes by fleet policy (never merge red); not a required check |
 | `docs-api-drift` | regenerates the REST reference in `docs/` (`npm run clean-api-docs warehouse-ops-agent && npm run gen-api-docs warehouse-ops-agent`) and fails on any diff against what is committed | PR + push (develop, main) | yes by fleet policy (never merge red); not a required check |
 | `vuln` | govulncheck over the module and its Go stdlib version | PR + push (develop, main) | yes (required check) |
@@ -113,7 +113,7 @@ logic were subtly wrong (`>=` to `>`, a negated boolean, a swapped operand). 100
 mutant means a test walks the path but asserts nothing about it — the failure mode the `drift` job's
 coverage-quality check is built to catch.
 
-In this repo: `mutation-fast` runs `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30`; `mutation` runs `gremlins unleash ./internal/domain --workers 1 --timeout-coefficient 30`.
+In this repo: `mutation-fast` runs `make mutation-fast`, one `gremlins unleash <pkg> --workers 1 --timeout-coefficient 30` per `./internal/domain/*/` package (each must pass the thresholds on its own; `MUTATION.md`); `mutation` runs the same loop.
 The domain (`internal/domain`, pure policy, no aggregate) is small enough that `mutation-fast` already covers all of it on every PR; the weekly `mutation` job runs the same scope on a schedule against `develop` and owns the `harness:red` loop.
 
 **gremlins fails when the measured value is `<=` the configured threshold** (not `<`) — see `.gremlins.yaml`.

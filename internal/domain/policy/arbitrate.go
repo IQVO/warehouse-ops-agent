@@ -3,6 +3,7 @@ package policy
 import (
 	"errors"
 	"fmt"
+	"unicode/utf8"
 )
 
 // LLMMode selects how a model-backed Plan is combined with the
@@ -47,6 +48,12 @@ const (
 // never widen it; the deterministic proposedHeads() already respects it.
 const MaxProposedHeads = 50
 
+// MaxRationaleRunes bounds a Plan's rationale (ADR 0039): the submit_plan
+// schema asks for one or two sentences, so a plan past this length is
+// refused like any other out-of-bounds plan and the deterministic Decision
+// is returned.
+const MaxRationaleRunes = 1000
+
 // ErrInvalidPlan is wrapped by every validation failure so callers can
 // distinguish "the model produced garbage" from transport errors.
 var ErrInvalidPlan = errors.New("policy: invalid plan")
@@ -83,6 +90,11 @@ func ValidatePlan(p PlanProposal) error {
 	}
 	if p.Rationale == "" {
 		return fmt.Errorf("%w: empty rationale", ErrInvalidPlan)
+	}
+	// A rationale is one or two sentences; an oversized one is the model
+	// flooding the reply (ADR 0039), never something an operator can use.
+	if utf8.RuneCountInString(p.Rationale) > MaxRationaleRunes {
+		return fmt.Errorf("%w: rationale longer than %d characters", ErrInvalidPlan, MaxRationaleRunes)
 	}
 	return nil
 }

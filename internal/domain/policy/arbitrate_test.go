@@ -2,6 +2,7 @@ package policy
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -34,6 +35,8 @@ func TestValidatePlan(t *testing.T) {
 		{"negative heads", PlanProposal{ActionAssignLabor, -1, "r"}, false},
 		{"too many heads", PlanProposal{ActionAssignLabor, MaxProposedHeads + 1, "r"}, false},
 		{"empty rationale", PlanProposal{FlowBalanceActionHold, 0, ""}, false},
+		{"rationale at the cap", PlanProposal{FlowBalanceActionHold, 0, strings.Repeat("é", MaxRationaleRunes)}, true},
+		{"rationale over the cap", PlanProposal{FlowBalanceActionHold, 0, strings.Repeat("é", MaxRationaleRunes+1)}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

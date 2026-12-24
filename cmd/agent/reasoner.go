@@ -13,6 +13,7 @@ import (
 	"github.com/claudioed/warehouse-ops-agent/internal/application/usecases"
 	"github.com/claudioed/warehouse-ops-agent/internal/config"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
+	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
 
 // wireReasoner installs the ADR 0004 model-backed Reasoner behind the
@@ -68,6 +69,14 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 	if err != nil {
 		logger.Warn("llm reasoner: circuit breaker metrics unavailable", "error", err.Error())
 	}
+	// ADR 0038: gen_ai.client.token.usage and gen_ai.client.operation.duration
+	// on the same meter; a failed registration only loses the metrics.
+	var genAI ports.GenAIMetrics
+	if m, gerr := telemetry.NewGenAIMetrics(); gerr != nil {
+		logger.Warn("llm reasoner: genai metrics unavailable", "error", gerr.Error())
+	} else {
+		genAI = m
+	}
 
 	reasoner, err := anthropic.New(anthropic.Config{
 		APIKey:          cfg.LLM.APIKey,
@@ -76,6 +85,7 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 		Timeout:         cfg.LLM.Timeout,
 		Logger:          logger,
 		BreakerRecorder: breakerMetrics,
+		GenAIMetrics:    genAI,
 	}, invoker)
 	if err != nil {
 		return err
@@ -107,7 +117,7 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 	}
 	logger.Info("llm reasoner configured",
 		"mode", string(mode),
-		"model", cfg.LLM.Model,
+		"model", reasoner.Model(),
 		"timeout", cfg.LLM.Timeout.String(),
 		"tools", names,
 	)

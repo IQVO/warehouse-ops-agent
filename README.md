@@ -307,8 +307,15 @@ naming a yard write tool aborts boot.
 
 Env: `ANTHROPIC_API_KEY` (required unless `off`; startup fails loudly
 otherwise), `LLM_MODEL` (default `claude-sonnet-4-5`), `LLM_TIMEOUT`
-(default `8s`), `LLM_BASE_URL` (tests/proxies). An unrecognised `LLM_MODE`
-is a startup error, never a silent `off`.
+(default `8s`), `LLM_BASE_URL` (tests/proxies),
+`LLM_SHADOW_SAMPLE_INTERVAL` (default `15m`, at least `1m`). An unrecognised
+`LLM_MODE` is a startup error, never a silent `off`.
+
+In `shadow` mode a background sampler asks flow balance for each configured
+path target plus the daily brief every `LLM_SHADOW_SAMPLE_INTERVAL`, so the
+agreement counter fills without organic traffic (`trigger="sampler"`). Every
+Anthropic call records `gen_ai.client.token.usage` and
+`gen_ai.client.operation.duration` (ADR 0038).
 
 ## Helm chart
 
@@ -327,7 +334,7 @@ chart publishes to GHCR only from `main` (the `release` job attaches the
 make check          # fast pre-commit bundle: fmt-check vet build lint test
 make check-all      # + coverage (90% gate) + arch-test + bdd (pre-push gate)
 make bdd            # godog/Gherkin acceptance suite (features/, ADR 0022)
-make mutation-fast  # gremlins over ./internal/domain (CI's blocking mutation job)
+make mutation-fast  # gremlins once per ./internal/domain/*/ package (CI's blocking mutation job)
 make vuln           # govulncheck ./...
 ```
 
