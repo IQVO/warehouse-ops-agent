@@ -134,3 +134,22 @@ func TestOutlookScheduledShiftIdIsValidatedLikeEveryCallerId(t *testing.T) {
 		}
 	}
 }
+
+// opaqueIDs are ids the agent must hand back byte for byte: it never
+// normalises, lower-cases or trims what it echoes (the id is minted elsewhere).
+var opaqueIDs = []string{"Sched-AbC_123.Z/x", "Ünï-Çödé-é", "日本-シフト-😀", scheduledShiftV7}
+
+func TestScheduledShiftIdEchoIsByteExactForMixedCaseAndMultibyteIds(t *testing.T) {
+	for _, id := range opaqueIDs {
+		in := okInput()
+		in.ScheduledShiftId = id
+		out, err := newOutlook(t, okStaffing()).Execute(context.Background(), in)
+		if err != nil || out.ScheduledShiftId != id {
+			t.Fatalf("outlook echo = %q (%v), want %q", out.ScheduledShiftId, err, id)
+		}
+		got, err := newReallocFixture(t).uc.Propose(context.Background(), in)
+		if err != nil || got.ScheduledShiftId != id {
+			t.Fatalf("proposals echo = %q (%v), want %q", got.ScheduledShiftId, err, id)
+		}
+	}
+}

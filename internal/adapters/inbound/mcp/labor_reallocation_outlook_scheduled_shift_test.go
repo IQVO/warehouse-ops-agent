@@ -133,3 +133,47 @@ func toolErrorText(res *sdk.CallToolResult) string {
 	}
 	return b.String()
 }
+
+func TestLaborReallocationOutlook_EchoIsByteExactForMixedCaseAndMultibyteIds(t *testing.T) {
+	for _, id := range []string{"Sched-AbC_123.Z/x", "Ünï-Çödé-é", "日本-シフト-😀"} {
+		out, res := callOutlook(t, map[string]any{"scheduledShiftId": id})
+		if res.IsError || out["scheduledShiftId"] != id {
+			t.Fatalf("echo = %v (error=%v), want %q", out["scheduledShiftId"], res.IsError, id)
+		}
+	}
+}
+
+// Over MCP the property is a plain optional string (like fromPathId): omit it or
+// send an empty string. A JSON null is refused by the input schema, unlike the
+// REST route where null counts as omitted (ADR 0041).
+func TestLaborReallocationOutlook_NullIsAToolErrorAndEmptyOrOmittedIsAbsent(t *testing.T) {
+	args := map[string]any{"siteCode": "WH1", "shiftId": "S1", "scheduledShiftId": nil, "toPathId": "pack",
+		"candidates": []any{map[string]any{"associateId": "a1", "fromPathId": "pick"}}}
+	res, err := connect(t, newOutlookServer(t, outlookGaps)).CallTool(context.Background(), &sdk.CallToolParams{Name: "labor_reallocation_outlook", Arguments: args})
+	if err == nil && (res == nil || !res.IsError) {
+		t.Fatalf("a null scheduledShiftId must be refused over MCP, got %+v", res)
+	}
+	if err == nil && !strings.Contains(toolErrorText(res), "scheduledShiftId") {
+		t.Fatalf("tool error %q does not name scheduledShiftId", toolErrorText(res))
+	}
+	for name, extra := range map[string]map[string]any{"omitted": nil, "empty": {"scheduledShiftId": ""}} {
+		out, res := callOutlook(t, extra)
+		if res.IsError {
+			t.Fatalf("%s: %+v", name, res)
+		}
+		if _, present := out["scheduledShiftId"]; present {
+			t.Fatalf("%s: an absent scheduledShiftId must be omitted, got %v", name, out["scheduledShiftId"])
+		}
+	}
+}
+
+// The name is camelCase only (ADR 0041): the snake_case spelling is another
+// contract's and the tool's closed input schema refuses it.
+func TestLaborReallocationOutlook_RefusesTheSnakeCaseSpelling(t *testing.T) {
+	args := map[string]any{"siteCode": "WH1", "shiftId": "S1", "scheduled_shift_id": outlookScheduledShift, "toPathId": "pack",
+		"candidates": []any{map[string]any{"associateId": "a1", "fromPathId": "pick"}}}
+	res, err := connect(t, newOutlookServer(t, outlookGaps)).CallTool(context.Background(), &sdk.CallToolParams{Name: "labor_reallocation_outlook", Arguments: args})
+	if err == nil && (res == nil || !res.IsError) {
+		t.Fatalf("scheduled_shift_id must be refused, got %+v", res)
+	}
+}

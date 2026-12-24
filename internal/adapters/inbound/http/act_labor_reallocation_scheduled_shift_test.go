@@ -144,3 +144,60 @@ func TestReallocationProposeAsksWorkforceManagementTheSameWithOrWithoutTheNewId(
 		}
 	}
 }
+
+func TestReallocationProposeEchoIsByteExactForMixedCaseAndMultibyteIds(t *testing.T) {
+	for _, id := range []string{"Sched-AbC_123.Z/x", "Ünï-Çödé-é", "日本-シフト-😀"} {
+		body := `{"siteCode":"WH1","shiftId":"S1","scheduledShiftId":` + mustJSONString(t, id) + `,"toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}`
+		rec := newReallocRig(t).postJSON(reallocProposePath, body)
+		var out struct {
+			ScheduledShiftId string `json:"scheduledShiftId"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); rec.Code != http.StatusOK || err != nil || out.ScheduledShiftId != id {
+			t.Fatalf("echo = %q (status %d, %v), want %q", out.ScheduledShiftId, rec.Code, err, id)
+		}
+	}
+}
+
+func mustJSONString(t *testing.T, s string) string {
+	t.Helper()
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// The name here is camelCase only (ADR 0041): the fleet's snake_case spelling
+// is another contract's, and this route refuses unknown members.
+func TestReallocationProposeRefusesTheSnakeCaseSpelling(t *testing.T) {
+	rig := newReallocRig(t)
+	rec := rig.postJSON(reallocProposePath, `{"siteCode":"WH1","shiftId":"S1","scheduled_shift_id":"`+scheduledShiftV7+`","toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}`)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "unknown field") {
+		t.Fatalf("status = %d %s, want 400 naming an unknown field", rec.Code, rec.Body)
+	}
+	if strings.Contains(rec.Body.String(), "token") || rig.assigner.calls.Load() != 0 {
+		t.Fatalf("a refused proposal leaked a token or wrote: %s", rec.Body)
+	}
+}
+
+// The Idempotency-Key fingerprint is the raw body hash (ADR 0030): omitting the
+// member, sending "" and sending null answer alike but are three different
+// requests under one key.
+func TestReallocationProposeFingerprintIsByteLevelForTheScheduledShiftId(t *testing.T) {
+	bodies := []string{
+		reallocPropose,
+		`{"siteCode":"WH1","shiftId":"S1","scheduledShiftId":"","toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}`,
+		`{"siteCode":"WH1","shiftId":"S1","scheduledShiftId":null,"toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}`,
+	}
+	rig := newReallocRig(t)
+	key := freshKey()
+	if rec := rig.postKeyed(reallocProposePath, "application/json", key, bodies[0]); rec.Code != http.StatusOK {
+		t.Fatalf("first = %d %s", rec.Code, rec.Body)
+	}
+	for _, b := range bodies[1:] {
+		rec := rig.postKeyed(reallocProposePath, "application/json", key, b)
+		if rec.Code != http.StatusConflict || problemType(t, rec) != problemBase+"idempotency-key-reused" {
+			t.Fatalf("same key, another spelling of absent = %d %s, want 409 idempotency-key-reused", rec.Code, rec.Body)
+		}
+	}
+}
