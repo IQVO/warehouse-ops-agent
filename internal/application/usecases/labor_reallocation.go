@@ -50,11 +50,13 @@ type ReallocationProposal struct {
 
 // ReallocationProposals is what Propose returns.
 type ReallocationProposals struct {
-	SiteCode  string
-	ShiftId   string
-	Target    policy.PathStaffing
-	Proposals []ReallocationProposal
-	Skipped   []policy.SkippedCandidate
+	SiteCode string
+	ShiftId  string
+	// ScheduledShiftId echoes the caller's optional value, "" when none.
+	ScheduledShiftId string
+	Target           policy.PathStaffing
+	Proposals        []ReallocationProposal
+	Skipped          []policy.SkippedCandidate
 }
 
 // ReallocationOutcome is what Approve returns on success.
@@ -108,7 +110,7 @@ func (uc *LaborReallocation) Propose(ctx context.Context, in LaborReallocationIn
 		}
 		return ReallocationProposals{}, fmt.Errorf("%w: %d candidate(s) screened out", ErrNoReallocationMove, len(o.Result.Skipped))
 	}
-	out := ReallocationProposals{SiteCode: o.SiteCode, ShiftId: o.ShiftId, Target: o.Target, Skipped: o.Result.Skipped, Proposals: make([]ReallocationProposal, 0, len(o.Result.Moves))}
+	out := ReallocationProposals{SiteCode: o.SiteCode, ShiftId: o.ShiftId, ScheduledShiftId: o.ScheduledShiftId, Target: o.Target, Skipped: o.Result.Skipped, Proposals: make([]ReallocationProposal, 0, len(o.Result.Moves))}
 	for _, m := range o.Result.Moves {
 		token, r, err := uc.signer.MintReallocation(m.AssociateId, m.FromPathId, m.ToPathId)
 		if err != nil {
