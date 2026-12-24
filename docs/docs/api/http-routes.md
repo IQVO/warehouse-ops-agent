@@ -698,7 +698,12 @@ unknown fields and trailing data rejected (`400`), GET/OPTIONS-only CORS.
 Body `{"siteCode": "WH1", "shiftId": "S1", "toPathId": "pack", "candidates":
 [{"associateId": "a1", "fromPathId": "pick"}]}`. `siteCode`, `shiftId`,
 `toPathId` and one to twenty `candidates` are required (`fromPathId` is
-optional: omit it when the associate's current path is unknown). The candidates
+optional: omit it when the associate's current path is unknown). An optional
+`scheduledShiftId` (the id workforce-scheduling minted for the shift,
+[ADR 0041](../adr/0041-scheduled-shift-id-next-to-the-legacy-shift-id.md)) may
+sit next to `shiftId`: it is echoed in the answer right after `shiftId`, only
+when sent (an empty string or `null` counts as omitted), and it is never sent to
+workforce-management, which keeps reading the plan by `shiftId`. The candidates
 are caller-supplied because workforce-management publishes no associate list.
 Reads `get_staffing_gap` for the target and each distinct origin path and
 returns `200` only if the target is understaffed and at least one candidate can
@@ -706,7 +711,7 @@ move:
 
 ```json
 {
-  "siteCode": "WH1", "shiftId": "S1",
+  "siteCode": "WH1", "shiftId": "S1", "scheduledShiftId": "0194f3c2-7b1a-7c3e-8a5d-1234567890ab",
   "target": { "pathId": "pack", "plannedHeads": 10, "activeHeads": 7, "understaffed": true },
   "proposals": [{
     "proposalId": "lrp-6f1c...", "rank": 1, "token": "<opaque, single-use, bound to this move>",
@@ -721,14 +726,17 @@ move:
 }
 ```
 
+(`scheduledShiftId` appears in the example only because the request sent one;
+a request without it gets the same body without that member.)
+
 At most three proposals, ranked; never more than the path is short of
 `plannedHeads`. `reasonCodes`: `target_path_understaffed`,
 `origin_path_above_plan`, `no_current_path_stated`. `skipped[].reason`:
 `duplicate_associate`, `already_on_target_path`, `origin_status_unavailable`,
 `origin_path_understaffed`, `origin_path_not_above_plan`,
 `origin_surplus_already_used`, `move_limit_reached`. Refusals never carry a
-token: `400` invalid input (blank or over-long ids, no or more than 20
-candidates); `409` the target is not understaffed, or no offered associate can
+token: `400` invalid input (blank or over-long ids, a malformed
+`scheduledShiftId`, no or more than 20 candidates); `409` the target is not understaffed, or no offered associate can
 move; `502` the target reading failed (an unknown path surfaces here).
 
 ### `POST /labor-reallocation/proposals/{proposalId}/approvals`
