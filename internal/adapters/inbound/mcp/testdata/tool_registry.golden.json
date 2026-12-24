@@ -3652,6 +3652,10 @@
             "array"
           ]
         },
+        "scheduledShiftId": {
+          "description": "optional: workforce-scheduling's id of that shift, echoed in the answer; never sent to workforce-management, which reads the plan by shiftId",
+          "type": "string"
+        },
         "shiftId": {
           "description": "the shift whose committed plan to read staffing from",
           "type": "string"
@@ -3745,6 +3749,9 @@
             "null",
             "array"
           ]
+        },
+        "scheduledShiftId": {
+          "type": "string"
         },
         "shiftId": {
           "type": "string"

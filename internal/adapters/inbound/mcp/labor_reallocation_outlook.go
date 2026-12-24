@@ -21,10 +21,11 @@ type reallocationCandidateInput struct {
 }
 
 type laborReallocationOutlookInput struct {
-	SiteCode   string                       `json:"siteCode" jsonschema:"the canonical site code (the facility-layout Site code, e.g. WH1) whose shift plan to read"`
-	ShiftId    string                       `json:"shiftId" jsonschema:"the shift whose committed plan to read staffing from"`
-	ToPathId   string                       `json:"toPathId" jsonschema:"the understaffed process path the moves would cover (e.g. pack, pick, stow)"`
-	Candidates []reallocationCandidateInput `json:"candidates" jsonschema:"1 to 20 associates a human offers for the move; workforce-management exposes no associate list, so this tool never invents one"`
+	SiteCode         string                       `json:"siteCode" jsonschema:"the canonical site code (the facility-layout Site code, e.g. WH1) whose shift plan to read"`
+	ShiftId          string                       `json:"shiftId" jsonschema:"the shift whose committed plan to read staffing from"`
+	ScheduledShiftId string                       `json:"scheduledShiftId,omitempty" jsonschema:"optional: workforce-scheduling's id of that shift, echoed in the answer; never sent to workforce-management, which reads the plan by shiftId"`
+	ToPathId         string                       `json:"toPathId" jsonschema:"the understaffed process path the moves would cover (e.g. pack, pick, stow)"`
+	Candidates       []reallocationCandidateInput `json:"candidates" jsonschema:"1 to 20 associates a human offers for the move; workforce-management exposes no associate list, so this tool never invents one"`
 }
 
 type pathStaffingOutput struct {
@@ -55,11 +56,13 @@ type skippedCandidateOutput struct {
 }
 
 type laborReallocationOutlookOutput struct {
-	SiteCode string                   `json:"siteCode"`
-	ShiftId  string                   `json:"shiftId"`
-	Target   pathStaffingOutput       `json:"target"`
-	Moves    []reallocationMoveOutput `json:"moves"`
-	Skipped  []skippedCandidateOutput `json:"skipped"`
+	SiteCode string `json:"siteCode"`
+	ShiftId  string `json:"shiftId"`
+	// ScheduledShiftId is present only when the caller sent one.
+	ScheduledShiftId string                   `json:"scheduledShiftId,omitempty"`
+	Target           pathStaffingOutput       `json:"target"`
+	Moves            []reallocationMoveOutput `json:"moves"`
+	Skipped          []skippedCandidateOutput `json:"skipped"`
 	// Advisory restates the boundary of this tool for a model reading it.
 	Advisory string `json:"advisory"`
 }
@@ -67,7 +70,7 @@ type laborReallocationOutlookOutput struct {
 const laborReallocationAdvisory = "Recommendation only: this tool has no write path and issues no confirmation token. Placing an associate is a separate, human-approved REST step; run each move's nextCheck first."
 
 func (d Deps) laborReallocationOutlook(ctx context.Context, in laborReallocationOutlookInput) (laborReallocationOutlookOutput, error) {
-	req := usecases.LaborReallocationInput{SiteCode: in.SiteCode, ShiftId: in.ShiftId, ToPathId: in.ToPathId}
+	req := usecases.LaborReallocationInput{SiteCode: in.SiteCode, ShiftId: in.ShiftId, ScheduledShiftId: in.ScheduledShiftId, ToPathId: in.ToPathId}
 	for _, c := range in.Candidates {
 		req.Candidates = append(req.Candidates, policy.ReallocationCandidate{AssociateId: c.AssociateId, FromPathId: c.FromPathId})
 	}
@@ -76,12 +79,13 @@ func (d Deps) laborReallocationOutlook(ctx context.Context, in laborReallocation
 		return laborReallocationOutlookOutput{}, err
 	}
 	out := laborReallocationOutlookOutput{
-		SiteCode: o.SiteCode,
-		ShiftId:  o.ShiftId,
-		Target:   pathStaffingOutput{PathId: o.Target.PathId, PlannedHeads: o.Target.PlannedHeads, ActiveHeads: o.Target.ActiveHeads, Understaffed: o.Target.Understaffed},
-		Moves:    make([]reallocationMoveOutput, 0, len(o.Result.Moves)),
-		Skipped:  make([]skippedCandidateOutput, 0, len(o.Result.Skipped)),
-		Advisory: laborReallocationAdvisory,
+		SiteCode:         o.SiteCode,
+		ShiftId:          o.ShiftId,
+		ScheduledShiftId: o.ScheduledShiftId,
+		Target:           pathStaffingOutput{PathId: o.Target.PathId, PlannedHeads: o.Target.PlannedHeads, ActiveHeads: o.Target.ActiveHeads, Understaffed: o.Target.Understaffed},
+		Moves:            make([]reallocationMoveOutput, 0, len(o.Result.Moves)),
+		Skipped:          make([]skippedCandidateOutput, 0, len(o.Result.Skipped)),
+		Advisory:         laborReallocationAdvisory,
 	}
 	for _, m := range o.Result.Moves {
 		ev := make([]reallocationEvidenceOutput, 0, len(m.Evidence))

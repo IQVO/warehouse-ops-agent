@@ -226,6 +226,21 @@ func (w *world) theWorkforceAgentWasAskedTo(associate, path, approvedBy, agentId
 	return nil
 }
 
+// theStaffingReadsWereOnlyAbout proves the peer was asked about the legacy
+// scope alone: its pinned tool has no scheduledShiftId, so nothing else may
+// ever be part of a read.
+func (w *world) theStaffingReadsWereOnlyAbout(site, shift string) error {
+	if len(w.laborStaffing.asked) == 0 {
+		return fmt.Errorf("workforce-management was never asked")
+	}
+	for _, a := range w.laborStaffing.asked {
+		if a != site+"/"+shift {
+			return fmt.Errorf("workforce-management was asked about %q, want only %q", a, site+"/"+shift)
+		}
+	}
+	return nil
+}
+
 func registerLaborReallocationSteps(sc *godog.ScenarioContext, w *world) {
 	sc.Step(`^workforce-management reports (\d+) planned and (\d+) active heads on path "([^"]*)"$`, w.workforceReportsHeads)
 	sc.Step(`^the workforce-management agent rejects the assignment with a domain rule$`, w.theWorkforceAgentRejectsWithADomainRule)
@@ -246,6 +261,7 @@ func registerLaborReallocationSteps(sc *godog.ScenarioContext, w *world) {
 
 	sc.Step(`^the response carries a token and a proposal id for the first proposal$`, w.theResponseCarriesATokenAndAProposalId)
 	sc.Step(`^the response carries no token$`, w.theResponseCarriesNoToken)
+	sc.Step(`^workforce-management was only asked about site \"([^\"]*)\" and shift \"([^\"]*)\"$`, w.theStaffingReadsWereOnlyAbout)
 	sc.Step(`^the workforce-management agent received (\d+) assignments?$`, w.theWorkforceAgentReceived)
 	sc.Step(`^the workforce-management agent was asked to assign "([^"]*)" to "([^"]*)" approved by "([^"]*)" as agent "([^"]*)" under the first proposal$`, w.theWorkforceAgentWasAskedTo)
 }

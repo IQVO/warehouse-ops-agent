@@ -3,7 +3,8 @@
 # docs/docs/adr/0030-act-slice-idempotency-key-store.md (Idempotency-Key on every act POST: replay, 400 without a key),
 # docs/docs/adr/0031-approvals-route-replaces-the-approve-verb.md (the deprecated .../approve keeps working with Deprecation/Sunset),
 # internal/domain/policy/labor_reallocation.go (at most three ranked moves; no move off a path that is not above its plannedHeads),
-# internal/application/usecases/labor_reallocation.go (token consumed before delegating; a bad token never reaches the peer).
+# internal/application/usecases/labor_reallocation.go (token consumed before delegating; a bad token never reaches the peer),
+# docs/docs/adr/0041-scheduled-shift-id-next-to-the-legacy-shift-id.md (the optional scheduledShiftId: echoed, omitted when absent, never sent to workforce-management).
 @bdd
 Feature: Labor reallocation (act slice #2)
   The agent proposes at most three moves that would cover an understaffed path, each
@@ -74,6 +75,44 @@ Feature: Labor reallocation (act slice #2)
       {"siteCode":"WH1","shiftId":"S1","toPathId":"pack","candidates":[]}
       """
     Then the response status is 400
+
+  Scenario: A proposal carries the optional scheduled shift id next to the legacy shift id
+    When I POST "/labor-reallocation/proposals" with JSON:
+      """
+      {"siteCode":"WH1","shiftId":"S1","scheduledShiftId":"0194f3c2-7b1a-7c3e-8a5d-1234567890ab","toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}
+      """
+    Then the response status is 200
+    And the JSON field "shiftId" equals "S1"
+    And the JSON field "scheduledShiftId" equals "0194f3c2-7b1a-7c3e-8a5d-1234567890ab"
+    And the JSON array "proposals" has 1 item
+    And workforce-management was only asked about site "WH1" and shift "S1"
+    And the workforce-management agent received 0 assignments
+
+  Scenario: A proposal without the scheduled shift id answers as it always did
+    When I POST "/labor-reallocation/proposals" with JSON:
+      """
+      {"siteCode":"WH1","shiftId":"S1","toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}
+      """
+    Then the response status is 200
+    And the JSON field "shiftId" equals "S1"
+    And the JSON field "scheduledShiftId" is absent
+
+  Scenario: An empty scheduled shift id counts as absent, never echoed
+    When I POST "/labor-reallocation/proposals" with JSON:
+      """
+      {"siteCode":"WH1","shiftId":"S1","scheduledShiftId":"","toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}
+      """
+    Then the response status is 200
+    And the JSON field "scheduledShiftId" is absent
+
+  Scenario: A malformed scheduled shift id is refused like any other bad id and mints no token
+    When I POST "/labor-reallocation/proposals" with JSON:
+      """
+      {"siteCode":"WH1","shiftId":"S1","scheduledShiftId":"  ","toPathId":"pack","candidates":[{"associateId":"a1","fromPathId":"pick"}]}
+      """
+    Then the response status is 400
+    And the response error mentions "scheduledShiftId"
+    And the response carries no token
 
   Scenario: Approving a move delegates exactly that move, stating who approved it
     Given I have proposed moving "a1" from "pick" to "pack"

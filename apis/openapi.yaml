@@ -496,6 +496,24 @@ paths:
               properties:
                 siteCode: { type: string }
                 shiftId: { type: string }
+                scheduledShiftId:
+                  type: string
+                  description: >
+                    Optional (ADR 0041). The id workforce-scheduling minted for the
+                    shift, offered by a caller that knows it, next to the legacy
+                    shiftId (which stays required and stays the key of every
+                    staffing read). Opaque and immutable; at most 128 characters,
+                    no leading or trailing whitespace, no control characters (a
+                    malformed value is a 400). An empty string or null is the same
+                    as omitting it in the answer, but the Idempotency-Key
+                    fingerprint is byte-level: the same key with the member
+                    omitted, "" or null is three different requests (409
+                    idempotency-key-reused). The name is camelCase only: the
+                    snake_case spelling scheduled_shift_id belongs to other
+                    contracts and is a 400 here (unknown field). It is echoed in
+                    the 200 answer as scheduledShiftId, right after shiftId, and
+                    is never sent to workforce-management, whose get_staffing_gap
+                    does not accept it.
                 toPathId: { type: string }
                 candidates:
                   type: array
@@ -507,7 +525,10 @@ paths:
                       fromPathId: { type: string }
       responses:
         "200":
-          description: The ranked proposals, each with its token and expiry.
+          description: >
+            The ranked proposals, each with its token and expiry. The body
+            carries scheduledShiftId (after shiftId) only when the request did;
+            otherwise the member is omitted, never null and never empty.
           headers:
             Idempotency-Replayed:
               $ref: "#/components/headers/IdempotencyReplayed"
