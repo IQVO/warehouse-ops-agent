@@ -14,12 +14,13 @@ import (
 // (its origin/develop tool takes siteCode, buildingId, shiftId, pathId and the
 // SDK serves that closed schema), so the agent must keep reading by shiftId
 // while it echoes the optional scheduledShiftId of its own caller (ADR 0041).
-// The stand-in enforces the pinned argument set exactly as the real peer does
+// The stand-in enforces the argument set MIRRORED from the peer (tools.go on its
+// develop; workforce_management_mirror_drift_test.go watches the mirror) exactly as the real peer does
 // until its own change merges: an unknown optional argument is refused.
 
 const peerScheduledShift = "0194f3c2-7b1a-7c3e-8a5d-1234567890ab"
 
-func TestWorkforceManagement_StandInRefusesAnArgumentOutsideTheirPinnedSet(t *testing.T) {
+func TestWorkforceManagement_StandInRefusesAnArgumentOutsideTheMirroredSet(t *testing.T) {
 	up := newWorkforceUpstream(t)
 	c := NewWorkforceManagement(Config{Endpoint: up.URL, Timeout: 5 * time.Second})
 	var out staffingGapOutput
@@ -27,7 +28,7 @@ func TestWorkforceManagement_StandInRefusesAnArgumentOutsideTheirPinnedSet(t *te
 		"siteCode": "WH1", "shiftId": "S1", "pathId": "pack", "scheduledShiftId": peerScheduledShift,
 	}, &out)
 	if err == nil {
-		t.Fatal("the pinned peer schema is closed: scheduledShiftId must be refused, or this stand-in no longer proves the client never sends it")
+		t.Fatal("the mirrored peer schema is closed: scheduledShiftId must be refused, or this stand-in no longer proves the client never sends it")
 	}
 	if len(up.seen()) != 0 {
 		t.Fatalf("the refused call reached the handler: %v", up.seen())
