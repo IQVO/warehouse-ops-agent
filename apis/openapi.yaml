@@ -505,9 +505,15 @@ paths:
                     staffing read). Opaque and immutable; at most 128 characters,
                     no leading or trailing whitespace, no control characters (a
                     malformed value is a 400). An empty string or null is the same
-                    as omitting it. It is echoed in the 200 answer as
-                    scheduledShiftId, right after shiftId, and is never sent to
-                    workforce-management, whose get_staffing_gap does not accept it.
+                    as omitting it in the answer, but the Idempotency-Key
+                    fingerprint is byte-level: the same key with the member
+                    omitted, "" or null is three different requests (409
+                    idempotency-key-reused). The name is camelCase only: the
+                    snake_case spelling scheduled_shift_id belongs to other
+                    contracts and is a 400 here (unknown field). It is echoed in
+                    the 200 answer as scheduledShiftId, right after shiftId, and
+                    is never sent to workforce-management, whose get_staffing_gap
+                    does not accept it.
                 toPathId: { type: string }
                 candidates:
                   type: array
