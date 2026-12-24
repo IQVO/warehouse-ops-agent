@@ -28,7 +28,11 @@ consumer, so it receives a `scheduledShiftId` from nobody upstream: the only sou
 its own REST routes or MCP tools. It must never invent one and must never call workforce-scheduling
 (there is no sibling-to-sibling REST or MCP between those contexts).
 
-The peers' pinned tool shapes, read from workforce-management `origin/develop` (`f9d5600`):
+The peer's tool shapes, read from workforce-management `origin/develop` (`0bcb779`; the shape is
+unchanged since `f9d5600`, where it was first read). Nothing pins them: the producer publishes no
+input or output schema for these tools, so this agent's stand-in structs are **mirrored** by hand
+from its `tools.go` and `mapping.go`, and a weekly drift check compares the mirror with the
+producer's develop (see the contract tests below):
 
 - `get_staffing_gap` takes `siteCode` (or the deprecated `buildingId`), `shiftId` and `pathId`, and
   answers `buildingId`, `shiftId`, `pathId`, `plannedHeads`, `activeHeads`, `understaffed`, optional
@@ -38,12 +42,18 @@ The peers' pinned tool shapes, read from workforce-management `origin/develop` (
   `agentId`. It states no shift at all.
 - Its tool registry golden has no schema (a TSV of name, read-only, destructive, authority), and
   neither it nor any other registry the agent consumes changed in a way that touches a shift id, so
-  the capability-graph pin is **not** refreshed here.
+  the capability-graph pin is **not** refreshed here. (This agent's own copy of that golden still has
+  three columns; the authority column lives in the capability-graph pin.)
 
-Language convention: this repository's REST bodies, query parameters, MCP arguments and results are
-camelCase (`shiftId`, `siteCode`, `toPathId`), as are the peer tools it calls. The new member is
-therefore `scheduledShiftId` here; the snake_case `scheduled_shift_id` is the name of the Kafka and
-workforce-scheduling REST contracts, which this repository neither consumes nor serves.
+Language convention: this repository's REST bodies, query parameters, MCP arguments and results,
+and workforce-management's `get_staffing_gap` and `assign_labor` that it calls, are camelCase
+(`shiftId`, `siteCode`, `toPathId`). Some other peers it calls are not (warehouse-planning's
+`window_start`), but none of them carries a shift id here. The new member is therefore
+`scheduledShiftId` and **only** that spelling: the snake_case `scheduled_shift_id` is the name in the
+Kafka and workforce-scheduling contracts, which this repository neither consumes nor serves. A caller
+that copies the fleet name onto this agent gets a `400` (`invalid JSON body: json: unknown field`) on
+REST and a schema rejection on MCP; a test pins both, and the OpenAPI description says so. No alias
+is accepted, so the contract does not widen.
 
 ## Where a shift id is handled today (the map)
 
@@ -58,7 +68,7 @@ Classification: **key** = identity, dedupe or join key; **pass-through** = forwa
 | 4 | `act_labor_reallocation.go:82` response `shiftId`, `:144` | leaves (REST body) | display | **adopt** (`:85`, `:145`) |
 | 5 | `internal/adapters/inbound/mcp/labor_reallocation_outlook.go:25` tool input, `:60` output, `:83` | enters and leaves (MCP) | pass-through and display | **adopt** (`:26`, `:62`, `:84`) |
 | 6 | `internal/domain/policy/labor_reallocation.go:82` `ReallocationScope.ShiftId`, `:257` the `nextCheck` text | flows, leaves inside a sentence | display (the text tells a human to call `get_staffing_gap`) | unchanged: that call takes `shiftId`, so the sentence must keep naming it; legacy text stays byte-identical |
-| 7 | `internal/adapters/outbound/mcpclient/workforce_management.go:26` and `:39` the two `get_staffing_gap` calls | leaves (MCP to workforce-management) | pass-through | unchanged: the pinned schema refuses an unknown argument |
+| 7 | `internal/adapters/outbound/mcpclient/workforce_management.go:26` and `:39` the two `get_staffing_gap` calls | leaves (MCP to workforce-management) | pass-through | unchanged: the peer's closed schema refuses an unknown argument |
 | 8 | `internal/adapters/inbound/http/router_flow_balance.go:71` query `shiftId`; `internal/adapters/inbound/mcp/tools.go:190` `get_flow_balance_exception` | enters | pass-through; the answer does not echo it | not adopted (see below) |
 | 9 | `internal/adapters/inbound/http/act_release_work.go:41` request `shiftId` | enters | pass-through; the proposal answer does not echo it | not adopted (see below) |
 | 10 | `internal/application/usecases/flow_balance_advisory.go:102`, `:131`, `:290` and `internal/application/usecases/release_work.go:155` | flows | pass-through | unchanged |
@@ -81,7 +91,7 @@ No log line, span attribute or metric label carries a shift id today, so none ga
 2. **Never forward it.** The staffing port and the A2A request have no scheduled-shift parameter,
    so a read is keyed by `siteCode`, `shiftId`, `pathId` exactly as before. A test pins this three
    ways: the use case's fake sees identical arguments with or without the new id; a stand-in that
-   serves workforce-management's pinned closed `get_staffing_gap` schema refuses a call carrying it
+   serves the closed `get_staffing_gap` schema mirrored from workforce-management refuses a call carrying it
    and accepts every read the agent makes; and the BDD scenario asserts the peer was asked about
    `WH1/S1` only. When workforce-management's own change accepts the argument, the stand-in's
    mirror struct is refreshed from its `origin/develop` and a follow-up decides whether a read
@@ -89,12 +99,20 @@ No log line, span attribute or metric label carries a shift id today, so none ga
 3. **Validation is the route's own policy for a caller-supplied id**, not a new one. The agent
    rejects unknown fields and validates every id that reaches a log, a span or an event: a value
    that is padded, longer than 128 runes, or contains a control character is a `400` on REST and a
-   tool error on MCP, with the field name in the message, and mints no token. An empty string and a
-   JSON `null` are the same as omitting the member. The value is **opaque**: no UUID or version-7
+   tool error on MCP, with the field name in the message, and mints no token. Omitting the member
+   and sending an empty string are the same on both surfaces. A JSON `null` is the same on **REST
+   only**: over MCP the property is a plain optional string, exactly like the existing `fromPathId`,
+   so a `null` is a tool error and a caller omits it or sends an empty string (the input schema is
+   deliberately not widened to accept `null`; a test pins the tool error). The value is **opaque**: no UUID or version-7
    shape is required, because the agent is not its authority. This is the stricter reading of "a
    malformed optional field never stops a message the legacy fields would accept": these routes are
    synchronous requests whose policy is to refuse a malformed id, not stream consumers that must
-   not park on one, and a caller who sends the field is expected to send it well.
+   not park on one, and a caller who sends the field is expected to send it well. The echo is
+   byte-exact: the agent never lower-cases, trims or normalises the id (tests with mixed-case and
+   multibyte ids at use case, REST and MCP level).
+   The `Idempotency-Key` fingerprint is byte-level (ADR 0030, a hash of the raw body): "the same as
+   omitting it" describes the answer, not the key, so under one key the omitted member, `""` and
+   `null` are three different requests and the second and third are a `409 idempotency-key-reused`.
 4. **Keys stay keys.** The sampler's de-duplication (row 12), the daily brief's per-target
    staffing read (row 11) and every other `shiftId` that selects a peer's plan are unchanged.
 5. **Not adopted, with the reason** (rows 8, 9, 11, 15): the flow-balance query and the
@@ -103,7 +121,13 @@ No log line, span attribute or metric label carries a shift id today, so none ga
    nothing; `DAILY_BRIEF_PATH_TARGETS` is static deployment configuration, while a scheduled shift
    is minted per day, so a configured value would be wrong tomorrow. Each is a recorded follow-up,
    not a gap to close with a dropped argument.
-6. **No change to authority.** `labor_reallocation_outlook` stays L2 and read-only; the propose and
+6. **The confirmation token does not bind it.** The token seals associate, from-path and to-path
+   (and a nonce and expiry) only; it never held `siteCode` or `shiftId` either, binding the optional
+   alias alone would be stricter than the key beside it, and a new member would change the bytes of
+   every legacy token still in flight at deploy. If a later change ties a proposal to a shift, it
+   binds `siteCode`, `shiftId` and the scheduled id together under a new token arity with a
+   one-release dual accept.
+7. **No change to authority.** `labor_reallocation_outlook` stays L2 and read-only; the propose and
    approve routes stay REST-only and human-gated; the tool registry gains one optional input
    property and one optional output property. The capability graph pin is untouched.
 
@@ -119,23 +143,39 @@ No log line, span attribute or metric label carries a shift id today, so none ga
   regenerated `tool_registry.golden.json`: optional in the input and output schemas, a legacy answer
   has exactly its old members.
 - `internal/adapters/outbound/mcpclient/workforce_management_scheduled_shift_test.go`: the stand-in
-  enforcing the pinned argument set refuses the argument and accepts the agent's reads.
+  enforcing the mirrored argument set refuses the argument and accepts the agent's reads.
+- `internal/adapters/outbound/mcpclient/workforce_management_mirror_drift_test.go`: the comparison
+  of the mirror's json tags, optionality and types with the producer's `staffingGapInput` and
+  `staffingGap` is unit-tested on fixtures in `make test`; the live comparison against
+  workforce-management's develop is opt-in (`PIN_DRIFT=1`, needs `gh`) and runs as a step of the
+  weekly `scheduled.yml` drift job, next to the capability-graph pin, and never in `make check`.
 - `internal/application/usecases/labor_reallocation_scheduled_shift_test.go` and four
   scenarios in `features/labor_reallocation.feature`.
 
 ## Follow-ups (recorded, not done here)
 
-1. **A join by the new key.** The agent keeps no copy fed by workforce-scheduling events and no
-   contract it consumes carries both ids, so there is nothing to join today. If it ever reads the
-   roster or the coverage events, or workforce-management's `get_staffing_gap` echoes a
-   `scheduledShiftId`, the join between a proposal and a shift should prefer `scheduledShiftId`
-   and fall back to `(siteCode, shiftId)`; that decision belongs in the ADR that adds the read.
-2. **Forwarding.** When workforce-management's `get_staffing_gap` accepts `scheduledShiftId`, refresh
-   the stand-in's mirror struct and the golden from its `origin/develop`, then decide whether the
-   staffing port prefers the new key. Until then the agent must not send it.
-3. **Flow balance, release-next-work and the daily brief** (row 8, 9, 11): adopt the field when a
-   peer accepts it or when their answers echo a shift id.
-4. **Retiring `shiftId`** is a later per-repository decision and is not part of this change.
+Order matters: each step needs the one before it.
+
+- **Owner and trigger.** The owner is the work item that tracks workforce-management's change
+  adding `scheduledShiftId` to `get_staffing_gap`. The trigger is that change **merging to
+  develop**, not someone noticing: the weekly drift step above fails as soon as the producer's
+  `staffingGapInput` or `staffingGap` gains a property, and the same merge-watching step that lands
+  the producer change opens the follow-up item for this repository.
+- **A. Forwarding.** When workforce-management ships `scheduledShiftId` on `get_staffing_gap` (tool
+  input, tool output and the A2A skill), refresh the mirror structs from its `tools.go` and
+  `mapping.go`, then let the staffing port send the new id **only when the peer's `tools/list`
+  schema advertises it** (a capability probe), and otherwise keep sending `shiftId` alone. Deploy
+  order: the peer first, this agent second; never send an argument an old peer refuses. Once the
+  peer's answer echoes `scheduledShiftId`, a join between a proposal and a shift prefers it and falls
+  back to `(siteCode, shiftId)`; today there is nothing to join, because the agent keeps no copy fed
+  by workforce-scheduling events and no contract it consumes carries both ids.
+- **B. Other entry points**, only after A: the flow-balance `GET`, `get_flow_balance_exception` and
+  the release-next-work proposal accept `scheduledShiftId` and forward it (they have nothing to
+  echo).
+- **C. Daily-brief targets** stay as they are: static per-deployment configuration, while a
+  scheduled shift is minted per day. Revisit only if the brief starts echoing a shift id.
+- **D. Keys and retirement.** The shadow sampler's key stays `(building, shift, path)`. Retiring
+  `shiftId` is a later per-repository decision and is not part of this change.
 
 ## Consequences
 

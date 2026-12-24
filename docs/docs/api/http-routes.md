@@ -702,8 +702,11 @@ optional: omit it when the associate's current path is unknown). An optional
 `scheduledShiftId` (the id workforce-scheduling minted for the shift,
 [ADR 0041](../adr/0041-scheduled-shift-id-next-to-the-legacy-shift-id.md)) may
 sit next to `shiftId`: it is echoed in the answer right after `shiftId`, only
-when sent (an empty string or `null` counts as omitted), and it is never sent to
-workforce-management, which keeps reading the plan by `shiftId`. The candidates
+when sent (an empty string or `null` counts as omitted in the answer), and it is
+never sent to workforce-management, which keeps reading the plan by `shiftId`. The
+`Idempotency-Key` fingerprint is byte-level, so under one key the omitted member,
+`""` and `null` are three different requests (`409 idempotency-key-reused`). The
+name is camelCase only: `scheduled_shift_id` is a `400` (unknown field). The candidates
 are caller-supplied because workforce-management publishes no associate list.
 Reads `get_staffing_gap` for the target and each distinct origin path and
 returns `200` only if the target is understaffed and at least one candidate can
