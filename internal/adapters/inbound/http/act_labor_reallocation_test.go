@@ -54,6 +54,13 @@ type reallocRig struct {
 
 func newReallocRig(t *testing.T) *reallocRig {
 	t.Helper()
+	return newReallocRigWith(t, nil)
+}
+
+// newReallocRigWith wires the use case over wrap(staffing) (the table itself
+// when wrap is nil), so a test can spy on the reads sent to the peer.
+func newReallocRigWith(t *testing.T, wrap func(*reallocStaffing) ports.StaffingGapBySiteClient) *reallocRig {
+	t.Helper()
 	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
 	clock := func() time.Time { return now }
 	signer, err := approval.NewSigner([]byte("0123456789abcdef0123456789abcdef"), 5*time.Minute, clock)
@@ -64,7 +71,11 @@ func newReallocRig(t *testing.T) *reallocRig {
 		"pack": {PathId: "pack", PlannedHeads: 10, ActiveHeads: 7, Understaffed: true},
 		"pick": {PathId: "pick", PlannedHeads: 5, ActiveHeads: 8},
 	}}
-	outlook, err := usecases.NewLaborReallocationOutlook(st)
+	var port ports.StaffingGapBySiteClient = st
+	if wrap != nil {
+		port = wrap(st)
+	}
+	outlook, err := usecases.NewLaborReallocationOutlook(port)
 	if err != nil {
 		t.Fatal(err)
 	}
