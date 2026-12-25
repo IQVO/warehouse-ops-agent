@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/llm/anthropic"
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/mcpclient"
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/telemetry"
@@ -67,13 +69,13 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 	// than blocking startup over an observability nicety.
 	breakerMetrics, err := telemetry.SharedCircuitBreakerMetrics()
 	if err != nil {
-		logger.Warn("llm reasoner: circuit breaker metrics unavailable", "error", err.Error())
+		logger.Warn("llm reasoner: circuit breaker metrics unavailable", "error", errdesc.Describe(err))
 	}
 	// ADR 0038: gen_ai.client.token.usage and gen_ai.client.operation.duration
 	// on the same meter; a failed registration only loses the metrics.
 	var genAI ports.GenAIMetrics
 	if m, gerr := telemetry.NewGenAIMetrics(); gerr != nil {
-		logger.Warn("llm reasoner: genai metrics unavailable", "error", gerr.Error())
+		logger.Warn("llm reasoner: genai metrics unavailable", "error", errdesc.Describe(gerr))
 	} else {
 		genAI = m
 	}
@@ -103,7 +105,7 @@ func wireReasoner(ctx context.Context, cfg config.Config, logger *slog.Logger, f
 	defer cancel()
 	specs, errs := invoker.Specs(discoverCtx)
 	for _, e := range errs {
-		logger.Warn("llm reasoner: tool discovery failed for an upstream", "error", e.Error())
+		logger.Warn("llm reasoner: tool discovery failed for an upstream", "error", errdesc.Describe(e))
 	}
 
 	fb.Reasoner = reasoner

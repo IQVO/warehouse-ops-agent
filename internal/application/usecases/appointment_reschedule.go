@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
@@ -143,7 +145,7 @@ func (uc *AppointmentReschedule) Approve(ctx context.Context, proposalId, token,
 	if err != nil {
 		uc.logger.WarnContext(ctx, "act: reschedule_appointment delegation failed",
 			"proposalId", logsanitize.Sanitize(r.ProposalId()), "appointmentId", logsanitize.Sanitize(r.AppointmentId),
-			"approvedBy", logsanitize.Sanitize(approvedBy), "error", logsanitize.Sanitize(err.Error()))
+			"approvedBy", logsanitize.Sanitize(approvedBy), "error", errdesc.Describe(err))
 		return RescheduleOutcome{}, err
 	}
 	uc.logger.InfoContext(ctx, "act: appointment reschedule executed",

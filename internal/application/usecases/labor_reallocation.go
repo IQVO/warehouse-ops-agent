@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
@@ -153,7 +155,7 @@ func (uc *LaborReallocation) Approve(ctx context.Context, proposalId, token, app
 		AgentId:     LaborReallocationAgentId,
 	})
 	if err != nil {
-		uc.logger.WarnContext(ctx, "act: assign_labor delegation failed", "proposalId", logsanitize.Sanitize(r.ProposalId()), "associateId", logsanitize.Sanitize(r.AssociateId), "approvedBy", logsanitize.Sanitize(approvedBy), "error", logsanitize.Sanitize(err.Error()))
+		uc.logger.WarnContext(ctx, "act: assign_labor delegation failed", "proposalId", logsanitize.Sanitize(r.ProposalId()), "associateId", logsanitize.Sanitize(r.AssociateId), "approvedBy", logsanitize.Sanitize(approvedBy), "error", errdesc.Describe(err))
 		return ReallocationOutcome{}, err
 	}
 	uc.logger.InfoContext(ctx, "act: labor reallocation executed", "proposalId", logsanitize.Sanitize(r.ProposalId()), "associateId", logsanitize.Sanitize(assigned.AssociateId), "pathId", logsanitize.Sanitize(assigned.PathId), "approvedBy", logsanitize.Sanitize(approvedBy))

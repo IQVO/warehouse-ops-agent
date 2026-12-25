@@ -173,4 +173,9 @@ llm_set="$(helm template "$release" "$chart_dir" --set llm.mode=shadow --set-str
 for want in 'LLM_MODE: "shadow"' 'LLM_MODEL: "claude-haiku-4-5"' 'LLM_TIMEOUT: "10s"' 'LLM_SHADOW_SAMPLE_INTERVAL: "30m"'; do
   grep -q "$want" <<<"$llm_set" || fail "llm.* values not rendered into the ConfigMap: missing $want"
 done
+# Observability (ADR 0042): the one component gets the whole OTel environment.
+for env_name in OTEL_EXPORTER_OTLP_ENDPOINT OTEL_SERVICE_NAME SERVICE_VERSION ENVIRONMENT; do
+  grep -q "name: $env_name$" <<<"$deployment" || fail "$env_name is not rendered into the Deployment"
+done
+
 echo "warehouse-ops-agent chart render assertions passed"

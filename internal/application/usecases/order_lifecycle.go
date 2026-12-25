@@ -12,6 +12,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
 
@@ -92,18 +94,18 @@ func (uc *OrderLifecycle) Execute(ctx context.Context, orderId string) (OrderLif
 	}
 	result.OrderManagement = order
 	if order == nil {
-		logger.Warn("order_lifecycle: order-management unavailable", "orderId", sanitizeForLog(orderId))
+		logger.WarnContext(ctx, "order_lifecycle: order-management unavailable", "orderId", sanitizeForLog(orderId))
 	}
 
 	reservations, err := uc.gatherReservations(ctx, orderId)
 	if err != nil {
-		logger.Warn("order_lifecycle: inventory-storage unavailable", "orderId", sanitizeForLog(orderId), "error", sanitizeForLog(err.Error()))
+		logger.WarnContext(ctx, "order_lifecycle: inventory-storage unavailable", "orderId", sanitizeForLog(orderId), "error", errdesc.Describe(err))
 	}
 	result.Inventory = reservations
 
 	workUnits, err := uc.gatherWorkUnits(ctx, orderId)
 	if err != nil {
-		logger.Warn("order_lifecycle: wes-work-planning unavailable", "orderId", sanitizeForLog(orderId), "error", sanitizeForLog(err.Error()))
+		logger.WarnContext(ctx, "order_lifecycle: wes-work-planning unavailable", "orderId", sanitizeForLog(orderId), "error", errdesc.Describe(err))
 	}
 	result.Planning = workUnits
 
@@ -115,7 +117,7 @@ func (uc *OrderLifecycle) Execute(ctx context.Context, orderId string) (OrderLif
 	for _, wu := range workUnits {
 		found, err := uc.gatherTasks(ctx, wu.Id)
 		if err != nil {
-			logger.Warn("order_lifecycle: fulfillment-execution unavailable", "orderId", sanitizeForLog(orderId), "workUnitId", sanitizeForLog(wu.Id), "error", sanitizeForLog(err.Error()))
+			logger.WarnContext(ctx, "order_lifecycle: fulfillment-execution unavailable", "orderId", sanitizeForLog(orderId), "workUnitId", sanitizeForLog(wu.Id), "error", errdesc.Describe(err))
 			continue
 		}
 		tasks = append(tasks, found...)

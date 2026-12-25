@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2aclient"
 	"github.com/sony/gobreaker/v2"
@@ -133,9 +135,9 @@ func (p *peer) ask(ctx context.Context, skill string, args map[string]any) (answ
 	defer span.End()
 	ans, err := p.doAsk(ctx, env, skill, args)
 	if err != nil {
-		span.SetStatus(codes.Error, err.Error())
+		span.SetStatus(codes.Error, errdesc.Describe(err))
 	} else if ans.problem != nil {
-		span.SetStatus(codes.Error, ans.problem.Title)
+		span.SetStatus(codes.Error, "peer_problem")
 	}
 	return ans, err
 }

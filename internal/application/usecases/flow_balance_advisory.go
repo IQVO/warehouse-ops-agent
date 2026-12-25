@@ -19,6 +19,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -125,22 +127,22 @@ func (uc *FlowBalanceAdvisory) Execute(ctx context.Context, buildingId, shiftId,
 		return policy.Decision{}, err
 	}
 	if wesSignal == nil {
-		logger.Warn("flow_balance_advisory: wes-work-planning unavailable", keyPathID, sanitizeForLog(pathId))
+		logger.WarnContext(ctx, "flow_balance_advisory: wes-work-planning unavailable", keyPathID, sanitizeForLog(pathId))
 	}
 
 	wfmSignal, err := uc.gatherStaffingSignal(ctx, buildingId, shiftId, pathId)
 	if err != nil {
-		logger.Warn("flow_balance_advisory: workforce-management unavailable", keyPathID, sanitizeForLog(pathId), "error", sanitizeForLog(err.Error()))
+		logger.WarnContext(ctx, "flow_balance_advisory: workforce-management unavailable", keyPathID, sanitizeForLog(pathId), "error", errdesc.Describe(err))
 	}
 
 	feSignal, err := uc.gatherStuckTasksSignal(ctx, window)
 	if err != nil {
-		logger.Warn("flow_balance_advisory: fulfillment-execution unavailable", "error", sanitizeForLog(err.Error()))
+		logger.WarnContext(ctx, "flow_balance_advisory: fulfillment-execution unavailable", "error", errdesc.Describe(err))
 	}
 
 	decision := policy.Decide(pathId, wesSignal, wfmSignal, feSignal)
 	if decision.Partial {
-		logger.Warn("flow_balance_advisory: partial decision", keyPathID, sanitizeForLog(pathId), "missingSignals", decision.MissingSignals)
+		logger.WarnContext(ctx, "flow_balance_advisory: partial decision", keyPathID, sanitizeForLog(pathId), "missingSignals", decision.MissingSignals)
 	}
 
 	// Labor-utilization correlation overlay (ADR 0008, Phase 3): additive,
@@ -151,7 +153,7 @@ func (uc *FlowBalanceAdvisory) Execute(ctx context.Context, buildingId, shiftId,
 	if wesSignal != nil {
 		utilSignal, err := uc.gatherUtilizationSignal(ctx, pathId, uc.UtilizationWindowSeconds)
 		if err != nil {
-			logger.Warn("flow_balance_advisory: labor-performance unavailable", keyPathID, sanitizeForLog(pathId), "error", sanitizeForLog(err.Error()))
+			logger.WarnContext(ctx, "flow_balance_advisory: labor-performance unavailable", keyPathID, sanitizeForLog(pathId), "error", errdesc.Describe(err))
 		}
 		if utilSignal != nil {
 			decision.Evidence = append(decision.Evidence, policy.FlowBalanceEvidenceEntry{
@@ -210,15 +212,15 @@ func (uc *FlowBalanceAdvisory) arbitrate(ctx context.Context, logger *slog.Logge
 		"deterministic_action", string(det.RecommendedAction),
 	}
 	if proposal != nil {
-		attrs = append(attrs, "llm_action", string(proposal.RecommendedAction), "llm_heads", proposal.ProposedHeads)
+		attrs = append(attrs, "llm_action", loggedAction(proposal.RecommendedAction), "llm_heads", proposal.ProposedHeads)
 	}
 	if arb.Agree != nil {
 		attrs = append(attrs, "agree", *arb.Agree)
 	}
 	if arb.Reason != "" {
-		attrs = append(attrs, "reason", sanitizeForLog(arb.Reason))
+		attrs = append(attrs, "reason", fallbackClass(err, proposal))
 	}
-	logger.Info("flow_balance_advisory: llm arbitration", attrs...)
+	logger.InfoContext(ctx, "flow_balance_advisory: llm arbitration", attrs...)
 	if uc.Metrics != nil {
 		uc.Metrics.RecordArbitration(ctx, "flow_balance_advisory", string(mode), string(arb.Source), trigger, arb.Agree)
 	}
@@ -367,4 +369,28 @@ func formatUtilizationPct(pct *float64) string {
 		return "null"
 	}
 	return fmt.Sprintf("%.1f", *pct)
+}
+
+// loggedAction keeps model-chosen text out of the log: only an action the
+// policy knows is named (ADR 0042).
+func loggedAction(a policy.RecommendedAction) string {
+	switch a {
+	case policy.ActionAssignLabor, policy.ActionReleaseNextWork, policy.FlowBalanceActionHold:
+		return string(a)
+	default:
+		return "unrecognized"
+	}
+}
+
+// fallbackClass explains a fallback without the reasoner's error text or the
+// model's answer.
+func fallbackClass(err error, proposal *policy.PlanProposal) string {
+	switch {
+	case err != nil:
+		return errdesc.Describe(err)
+	case proposal == nil:
+		return "no_plan"
+	default:
+		return "invalid_plan"
+	}
 }
