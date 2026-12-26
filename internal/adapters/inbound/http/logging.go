@@ -23,6 +23,26 @@ func sanitizeForLog(s string) string {
 	return strings.NewReplacer("\n", "", "\r", "").Replace(s)
 }
 
+// isProbe reports a kubelet probe request. Probes fire every few seconds per
+// pod and are excluded from spans, RED metrics and request logs.
+func isProbe(r *http.Request) bool {
+	return r.URL.Path == "/healthz" || r.URL.Path == "/readyz"
+}
+
+// skipProbes applies mw to every request except the probes.
+func skipProbes(mw func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		instrumented := mw(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if isProbe(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			instrumented.ServeHTTP(w, r)
+		})
+	}
+}
+
 // RequestLogger returns chi middleware that logs each request at Info
 // level (Error for 5xx responses) with method, path, status, duration,
 // response size, and the chi request ID — the standard-metrics-convention
@@ -32,6 +52,10 @@ func sanitizeForLog(s string) string {
 func RequestLogger(logger *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if isProbe(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
 			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 			start := time.Now()
 

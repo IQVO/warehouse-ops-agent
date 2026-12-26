@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -50,9 +52,13 @@ func (r *Reasoner) executeToolCall(ctx context.Context, c apiContent, spec ports
 	if err != nil {
 		call.Outcome = err.Error()
 	}
-	r.logToolCall(ctx, spec, args, call.Outcome, time.Since(started))
+	logged := call.Outcome
 	if err != nil {
-		span.SetStatus(codes.Error, call.Outcome)
+		logged = errdesc.Describe(err)
+	}
+	r.logToolCall(ctx, spec, args, logged, time.Since(started))
+	if err != nil {
+		span.SetStatus(codes.Error, logged)
 	}
 
 	result := apiContent{Type: contentToolResult, ToolUseID: c.ID, Content: out}

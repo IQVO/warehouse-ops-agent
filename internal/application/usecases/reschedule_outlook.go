@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
@@ -182,7 +184,7 @@ func (uc *RescheduleOutlook) slotFor(ctx context.Context, item policy.AtRiskItem
 	}
 	av, err := uc.dock.GetDoorAvailability(ctx, item.DoorCode, now, now.Add(RescheduleSearchHorizon), minutes)
 	if err != nil {
-		uc.logger.WarnContext(ctx, "yard-dock: door availability unavailable", "appointmentId", logsanitize.Sanitize(item.AppointmentId), "doorCode", logsanitize.Sanitize(item.DoorCode), "error", logsanitize.Sanitize(err.Error()))
+		uc.logger.WarnContext(ctx, "yard-dock: door availability unavailable", "appointmentId", logsanitize.Sanitize(item.AppointmentId), "doorCode", logsanitize.Sanitize(item.DoorCode), "error", errdesc.Describe(err))
 		return policy.SlotChoice{}, policy.SkipAvailabilityUnavailable
 	}
 	free := make([]policy.FreeSpan, 0, len(av.FreeWindows))

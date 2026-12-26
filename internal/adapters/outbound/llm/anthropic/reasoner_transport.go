@@ -97,6 +97,10 @@ func (e *apiStatusError) Error() string { return e.Err.Error() }
 
 func (e *apiStatusError) Unwrap() error { return e.Err }
 
+// HTTPStatus lets logs and spans name the failure without the API's message,
+// which can quote the request (ADR 0042).
+func (e *apiStatusError) HTTPStatus() int { return e.Status }
+
 // isTransientError reports whether err is worth retrying: any
 // transientError, or a 5xx apiStatusError. A 4xx apiStatusError and a
 // response-decode error (malformed JSON body) are permanent.

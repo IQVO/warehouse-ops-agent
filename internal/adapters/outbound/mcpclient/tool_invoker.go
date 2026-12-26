@@ -48,26 +48,34 @@ func NewToolInvoker(sessions map[string]*Session, allowed map[string][]string) *
 	return inv
 }
 
+// refusal is this agent's own pre-call refusal: its text holds only the
+// offered tool's names and fixed words, so it is safe to log (ADR 0042).
+type refusal struct{ error }
+
+func (r refusal) LogSafe() string { return r.Error() }
+
+func (r refusal) Unwrap() error { return r.error }
+
 // Invoke runs one allow-listed tool and returns the result as JSON text
 // (structured content when the server provided it, otherwise the text
 // content), which is what the model gets back verbatim as a tool_result.
 func (i *ToolInvoker) Invoke(ctx context.Context, upstream, tool string, args map[string]any) (string, error) {
 	s, ok := i.sessions[upstream]
 	if !ok {
-		return "", fmt.Errorf("mcpclient: unknown upstream %q", upstream)
+		return "", refusal{fmt.Errorf("mcpclient: unknown upstream %q", upstream)}
 	}
 	if _, ok := i.allowed[upstream][tool]; !ok {
-		return "", fmt.Errorf("mcpclient: tool %s/%s is not on the reasoner allow-list", upstream, tool)
+		return "", refusal{fmt.Errorf("mcpclient: tool %s/%s is not on the reasoner allow-list", upstream, tool)}
 	}
 	// The goal's control envelope (ADR 0037): every tool call spends budget, and the
 	// same call to the same upstream is refused twice within the goal.
 	env := controlenvelope.FromContext(ctx, time.Now())
 	if err := env.AdmitToolCall(); err != nil {
-		return "", fmt.Errorf("mcpclient: %w", err)
+		return "", refusal{fmt.Errorf("mcpclient: %w", err)}
 	}
 	key := controlenvelope.RepeatKey(upstream, tool, args)
 	if env.Seen(key) {
-		return "", fmt.Errorf("mcpclient: %s/%s was already called with these arguments within the goal", upstream, tool)
+		return "", refusal{fmt.Errorf("mcpclient: %s/%s was already called with these arguments within the goal", upstream, tool)}
 	}
 	env.Record(key)
 	var out any

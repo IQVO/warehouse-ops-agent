@@ -15,6 +15,9 @@ import (
 // fakeLaborStaffing answers get_staffing_gap by path.
 type fakeLaborStaffing struct {
 	gaps map[string]ports.StaffingGap
+	// asked records "<siteCode>/<shiftId>" of every read: the only scope this
+	// peer's pinned get_staffing_gap understands.
+	asked []string
 }
 
 func newFakeLaborStaffing() *fakeLaborStaffing {
@@ -25,7 +28,8 @@ func (f *fakeLaborStaffing) set(path string, planned, active int) {
 	f.gaps[path] = ports.StaffingGap{PathId: path, PlannedHeads: planned, ActiveHeads: active, Understaffed: active < planned}
 }
 
-func (f *fakeLaborStaffing) GetStaffingGapForSite(_ context.Context, _, _, pathId string) (ports.StaffingGap, error) {
+func (f *fakeLaborStaffing) GetStaffingGapForSite(_ context.Context, siteCode, shiftId, pathId string) (ports.StaffingGap, error) {
+	f.asked = append(f.asked, siteCode+"/"+shiftId)
 	g, ok := f.gaps[pathId]
 	if !ok {
 		return ports.StaffingGap{}, fmt.Errorf("workforce-management reported no staffing for %q", pathId)

@@ -42,11 +42,19 @@ var (
 
 // LaborReallocationInput is the caller's question: which of these associates
 // could cover the gap on ToPathId at this site and shift?
+//
+// ScheduledShiftId is the OPTIONAL id workforce-scheduling minted for the
+// shift (ADR 0041), offered by a caller that knows it. It is opaque to this
+// agent: validated like every caller-supplied id, echoed beside ShiftId and
+// NEVER sent to workforce-management, whose get_staffing_gap does not accept
+// it (the staffing ports carry no such argument). ShiftId stays the key of
+// every read and of the evidence.
 type LaborReallocationInput struct {
-	SiteCode   string
-	ShiftId    string
-	ToPathId   string
-	Candidates []policy.ReallocationCandidate
+	SiteCode         string
+	ShiftId          string
+	ScheduledShiftId string
+	ToPathId         string
+	Candidates       []policy.ReallocationCandidate
 }
 
 // ReallocationOutlook is the ranked answer plus the reading it rests on.
@@ -54,8 +62,10 @@ type LaborReallocationInput struct {
 type ReallocationOutlook struct {
 	SiteCode string
 	ShiftId  string
-	Target   policy.PathStaffing
-	Result   policy.ReallocationResult
+	// ScheduledShiftId echoes the caller's optional value, "" when none.
+	ScheduledShiftId string
+	Target           policy.PathStaffing
+	Result           policy.ReallocationResult
 }
 
 // ReallocationOutlookReader is the slice of LaborReallocationOutlook the act
@@ -110,10 +120,11 @@ func (uc *LaborReallocationOutlook) Execute(ctx context.Context, in LaborRealloc
 		}
 	}
 	return ReallocationOutlook{
-		SiteCode: in.SiteCode,
-		ShiftId:  in.ShiftId,
-		Target:   target,
-		Result:   policy.ProposeLaborReallocation(target, origins, in.Candidates, policy.ReallocationScope{SiteCode: in.SiteCode, ShiftId: in.ShiftId}),
+		SiteCode:         in.SiteCode,
+		ShiftId:          in.ShiftId,
+		ScheduledShiftId: in.ScheduledShiftId,
+		Target:           target,
+		Result:           policy.ProposeLaborReallocation(target, origins, in.Candidates, policy.ReallocationScope{SiteCode: in.SiteCode, ShiftId: in.ShiftId}),
 	}, nil
 }
 
@@ -128,6 +139,9 @@ func validateReallocationInput(in LaborReallocationInput) error {
 		if err := validateReallocationID(f.name, f.v, true); err != nil {
 			return err
 		}
+	}
+	if err := validateReallocationID("scheduledShiftId", in.ScheduledShiftId, false); err != nil {
+		return err
 	}
 	if n := len(in.Candidates); n == 0 || n > MaxReallocationCandidates {
 		return fmt.Errorf("%w: candidates must hold between 1 and %d associates, got %d", ErrInvalidInput, MaxReallocationCandidates, n)

@@ -19,6 +19,7 @@ func NewServer(deps Deps) *mcp.Server {
 	)
 
 	deps.registerTools(server)
+	server.AddReceivingMiddleware(spanRefusedCalls)
 
 	return server
 }

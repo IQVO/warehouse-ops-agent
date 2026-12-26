@@ -13,7 +13,7 @@ import (
 // The labor-reallocation act slice routes (ADR 0029, act slice #2) -- the
 // second and last pair of POST routes on this agent:
 //
-//	POST /labor-reallocation/proposals                         {siteCode, shiftId, toPathId, candidates[]}
+//	POST /labor-reallocation/proposals                         {siteCode, shiftId, [scheduledShiftId], toPathId, candidates[]}
 //	POST /labor-reallocation/proposals/{proposalId}/approvals  {token, approvedBy}
 //
 // (.../{proposalId}/approve is the deprecated alias of the second, ADR 0031.)
@@ -33,10 +33,13 @@ type reallocationCandidateRequest struct {
 }
 
 type reallocationProposeRequest struct {
-	SiteCode   string                         `json:"siteCode"`
-	ShiftId    string                         `json:"shiftId"`
-	ToPathId   string                         `json:"toPathId"`
-	Candidates []reallocationCandidateRequest `json:"candidates"`
+	SiteCode string `json:"siteCode"`
+	ShiftId  string `json:"shiftId"`
+	// ScheduledShiftId is optional (ADR 0041): workforce-scheduling's id of
+	// the shift, echoed back and never sent to workforce-management.
+	ScheduledShiftId string                         `json:"scheduledShiftId"`
+	ToPathId         string                         `json:"toPathId"`
+	Candidates       []reallocationCandidateRequest `json:"candidates"`
 }
 
 type reallocationApproveRequest struct {
@@ -75,11 +78,14 @@ type reallocationProposalDTO struct {
 }
 
 type reallocationProposalsDTO struct {
-	SiteCode  string                    `json:"siteCode"`
-	ShiftId   string                    `json:"shiftId"`
-	Target    pathStaffingDTO           `json:"target"`
-	Proposals []reallocationProposalDTO `json:"proposals"`
-	Skipped   []skippedCandidateDTO     `json:"skipped"`
+	SiteCode string `json:"siteCode"`
+	ShiftId  string `json:"shiftId"`
+	// ScheduledShiftId is present only when the caller sent one: omitted,
+	// never null, never "" (ADR 0041).
+	ScheduledShiftId string                    `json:"scheduledShiftId,omitempty"`
+	Target           pathStaffingDTO           `json:"target"`
+	Proposals        []reallocationProposalDTO `json:"proposals"`
+	Skipped          []skippedCandidateDTO     `json:"skipped"`
 }
 
 type reallocationOutcomeDTO struct {
@@ -124,7 +130,7 @@ func (h *Handlers) postReallocationProposal(w nethttp.ResponseWriter, r *nethttp
 	if !decodeActBody(w, r, &req) {
 		return
 	}
-	in := usecases.LaborReallocationInput{SiteCode: req.SiteCode, ShiftId: req.ShiftId, ToPathId: req.ToPathId}
+	in := usecases.LaborReallocationInput{SiteCode: req.SiteCode, ShiftId: req.ShiftId, ScheduledShiftId: req.ScheduledShiftId, ToPathId: req.ToPathId}
 	for _, c := range req.Candidates {
 		in.Candidates = append(in.Candidates, policy.ReallocationCandidate{AssociateId: c.AssociateId, FromPathId: c.FromPathId})
 	}
@@ -134,11 +140,12 @@ func (h *Handlers) postReallocationProposal(w nethttp.ResponseWriter, r *nethttp
 		return
 	}
 	out := reallocationProposalsDTO{
-		SiteCode:  p.SiteCode,
-		ShiftId:   p.ShiftId,
-		Target:    toPathStaffingDTO(p.Target),
-		Proposals: make([]reallocationProposalDTO, 0, len(p.Proposals)),
-		Skipped:   make([]skippedCandidateDTO, 0, len(p.Skipped)),
+		SiteCode:         p.SiteCode,
+		ShiftId:          p.ShiftId,
+		ScheduledShiftId: p.ScheduledShiftId,
+		Target:           toPathStaffingDTO(p.Target),
+		Proposals:        make([]reallocationProposalDTO, 0, len(p.Proposals)),
+		Skipped:          make([]skippedCandidateDTO, 0, len(p.Skipped)),
 	}
 	for _, pr := range p.Proposals {
 		out.Proposals = append(out.Proposals, toReallocationProposalDTO(pr))

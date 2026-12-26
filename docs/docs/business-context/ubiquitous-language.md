@@ -50,6 +50,7 @@ enum the upstream context defines, never reinterpreted:
 | **SKU**, **usable stock**, **reservation** | `inventory-storage` | `policy.AvailabilitySignal`, `policy.BinLine`, `ports.Availability`, `ports.BinOccupancy` | Product identity and stock-state vocabulary; see that context's own ubiquitous-language page for the full model. |
 | **SiteCode**, **Zone**, **location code** | `facility-layout` | `PathTarget.SiteCode`, `policy.TravelDistanceReading` | Physical-structure vocabulary; read to group the daily brief and to measure travel, never to reason about placement legality. |
 | **BuildingId**, **ShiftId** | `workforce-management` | `PathTarget.BuildingId`, `PathTarget.ShiftId` | Staffing-plan scoping keys. |
+| **ScheduledShiftId** | `workforce-scheduling` | `usecases.LaborReallocationInput.ScheduledShiftId` (optional, echoed only) | The opaque id workforce-scheduling mints for a scheduled shift. Carried beside `ShiftId`, never a key and never sent to workforce-management ([ADR 0041](../adr/0041-scheduled-shift-id-next-to-the-legacy-shift-id.md)). |
 | **Utilization** | `labor-performance` | `policy.UtilizationSignal`, `ports.TaskTypeUtilization` | Busy versus idle time per task type; a null `utilizationPct` means nothing observed, never 0%. |
 | **Process-path capacity**, **bottleneck step**, **binding constraint** | `warehouse-planning` | `policy.PathCapacityFact`, `ports.ProcessPathCapacity` | Planned throughput of a multi-step path, normalized to ORDER per hour. |
 

@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
@@ -57,11 +59,11 @@ type ShadowSampler struct {
 func (s *ShadowSampler) Run(ctx context.Context) {
 	ticks, stop := s.ticker()
 	defer stop()
-	s.logger().Info("llm shadow sampler started", "interval", s.Interval.String(), "paths", len(s.sampleable()))
+	s.logger().InfoContext(ctx, "llm shadow sampler started", "interval", s.Interval.String(), "paths", len(s.sampleable()))
 	for {
 		select {
 		case <-ctx.Done():
-			s.logger().Info("llm shadow sampler stopped")
+			s.logger().InfoContext(ctx, "llm shadow sampler stopped")
 			return
 		case <-ticks:
 			s.Tick(ctx)
@@ -102,10 +104,10 @@ func (s *ShadowSampler) sample(ctx context.Context, kind, pathId string, run fun
 	}
 	if err != nil {
 		outcome = outcomeError
-		attrs = append(attrs, "error", sanitizeForLog(err.Error()))
+		attrs = append(attrs, "error", errdesc.Describe(err))
 	}
 	attrs = append(attrs, "outcome", outcome)
-	s.logger().Info("llm shadow sample", attrs...)
+	s.logger().InfoContext(sctx, "llm shadow sample", attrs...)
 	if s.Metrics != nil {
 		s.Metrics.RecordShadowSample(ctx, kind, outcome)
 	}

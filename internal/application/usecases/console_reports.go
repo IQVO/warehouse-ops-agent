@@ -26,6 +26,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
 
@@ -209,7 +211,7 @@ func (uc *ConsoleReports) runSection(ctx context.Context, from, to time.Time, sp
 
 	if !spec.wired || spec.fetch == nil {
 		section.Error = spec.sourceContext + " reports not configured"
-		uc.logger().Warn("console_reports: section unwired",
+		uc.logger().WarnContext(ctx, "console_reports: section unwired",
 			"section", spec.id, "sourceContext", spec.sourceContext)
 		return section
 	}
@@ -217,10 +219,10 @@ func (uc *ConsoleReports) runSection(ctx context.Context, from, to time.Time, sp
 	series, err := spec.fetch(ctx, from, to)
 	if err != nil {
 		section.Error = spec.sourceContext + " reports not available"
-		uc.logger().Warn("console_reports: section unavailable",
+		uc.logger().WarnContext(ctx, "console_reports: section unavailable",
 			"section", spec.id,
 			"sourceContext", spec.sourceContext,
-			"error", sanitizeForLog(err.Error()))
+			"error", errdesc.Describe(err))
 		return section
 	}
 
@@ -233,10 +235,10 @@ func (uc *ConsoleReports) runSection(ctx context.Context, from, to time.Time, sp
 		if lag, err := spec.freshness(ctx); err != nil {
 			// Deliberately NOT a degradation: the report itself is
 			// good, we just can't annotate how stale it is.
-			uc.logger().Warn("console_reports: freshness unavailable",
+			uc.logger().WarnContext(ctx, "console_reports: freshness unavailable",
 				"section", spec.id,
 				"sourceContext", spec.sourceContext,
-				"error", sanitizeForLog(err.Error()))
+				"error", errdesc.Describe(err))
 		} else {
 			section.FreshnessLagSeconds = &lag
 		}

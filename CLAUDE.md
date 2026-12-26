@@ -32,6 +32,9 @@ repeat guard and a peer breaker; `warehouse.goal.id`/`warehouse.goal.hop` on the
   dock-scheduling's `book_or_reschedule_appointment`, opt-in via `DOCK_SCHEDULING_A2A_URL`, which also needs the
   dock MCP endpoint). All three are human-confirmed (HMAC
   confirmation token), REST-only (never an MCP tool, never reachable by the LLM).
+  `POST /labor-reallocation/proposals` and `labor_reallocation_outlook` take an optional `scheduledShiftId`
+  (ADR 0041, camelCase only): echoed beside `shiftId`, omitted when absent, never sent to workforce-management
+  (its `get_staffing_gap` refuses unknown arguments); every read stays keyed by `shiftId`.
   `internal/architecture/zerowrite/act_slice_test.go` pins exactly those
   three slices; `RevokeReservation`/`CompleteTask` stay
   recommendation-only. Everything below about "zero write" still holds for

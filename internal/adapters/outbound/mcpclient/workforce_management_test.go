@@ -31,7 +31,9 @@ const workforceManagementGoldenPath = "testdata/workforce_management_tools.golde
 
 // staffingGapInput mirrors the upstream's get_staffing_gap input struct field
 // for field (names, tags, optionality). The go-sdk generates the same strict
-// schema (additionalProperties:false) from it that the upstream serves.
+// schema (additionalProperties:false) from it that the upstream serves. The
+// copy is MIRRORED by hand, not pinned: workforce_management_mirror_drift_test.go
+// compares it with the producer's develop in the weekly drift job.
 type staffingGapInput struct {
 	SiteCode   string `json:"siteCode,omitempty" jsonschema:"the canonical site code"`
 	BuildingId string `json:"buildingId,omitempty" jsonschema:"DEPRECATED, use siteCode"`

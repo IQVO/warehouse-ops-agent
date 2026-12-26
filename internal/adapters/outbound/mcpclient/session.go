@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -123,7 +125,7 @@ func (s *Session) callTool(ctx context.Context, tool string, args any, out any) 
 	defer span.End()
 	err := s.doCallTool(ctx, tool, args, out)
 	if err != nil {
-		span.SetStatus(codes.Error, err.Error())
+		span.SetStatus(codes.Error, errdesc.Describe(err))
 	}
 	return err
 }

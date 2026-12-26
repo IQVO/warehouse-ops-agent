@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/application/logsanitize"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/approval"
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/controlenvelope"
@@ -183,7 +185,7 @@ func (uc *ReleaseWork) exceptionContext(ctx context.Context, pathId string) Exce
 	defer cancel()
 	summary, err := uc.exceptions.OpenExceptions(lookupCtx, ports.ExceptionContextQuery{})
 	if err != nil {
-		uc.logger.WarnContext(ctx, "act: exception context unavailable; the proposal is unaffected", keyPathID, logsanitize.Sanitize(pathId), "error", logsanitize.Sanitize(err.Error()))
+		uc.logger.WarnContext(ctx, "act: exception context unavailable; the proposal is unaffected", keyPathID, logsanitize.Sanitize(pathId), "error", errdesc.Describe(err))
 		return ExceptionContextResult{Status: ExceptionContextUnavailable}
 	}
 	return ExceptionContextResult{Status: ExceptionContextOK, Summary: &summary}
@@ -206,7 +208,7 @@ func (uc *ReleaseWork) Approve(ctx context.Context, token string) (ReleaseOutcom
 	ctx = controlenvelope.WithContext(ctx, controlenvelope.New("release-"+controlenvelope.NewGoalID(), time.Now()))
 	released, err := uc.releaser.ReleaseNextWork(ctx, p.PathId)
 	if err != nil {
-		uc.logger.WarnContext(ctx, "act: release_next_work delegation failed", keyPathID, logsanitize.Sanitize(p.PathId), "nonce", logsanitize.Sanitize(p.Nonce), "error", logsanitize.Sanitize(err.Error()))
+		uc.logger.WarnContext(ctx, "act: release_next_work delegation failed", keyPathID, logsanitize.Sanitize(p.PathId), "nonce", logsanitize.Sanitize(p.Nonce), "error", errdesc.Describe(err))
 		return ReleaseOutcome{}, err
 	}
 	out := ReleaseOutcome{Released: released, PathId: p.PathId, ExecutedAt: uc.now().UTC()}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/telemetry"
 	"github.com/claudioed/warehouse-ops-agent/internal/application/usecases"
 	"github.com/claudioed/warehouse-ops-agent/internal/config"
@@ -39,7 +41,7 @@ func newShadowSampler(cfg config.Config, logger *slog.Logger, decision decisionS
 	}
 	var metrics ports.ShadowSampleMetrics
 	if m, merr := telemetry.NewShadowSampleMetrics(); merr != nil {
-		logger.Warn("llm shadow sampler: sample metrics unavailable", "error", merr.Error())
+		logger.Warn("llm shadow sampler: sample metrics unavailable", "error", errdesc.Describe(merr))
 	} else {
 		metrics = m
 	}
