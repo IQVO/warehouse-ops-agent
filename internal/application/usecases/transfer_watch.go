@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -94,7 +96,7 @@ func (uc *TransferWatch) StuckTransfers(ctx context.Context, olderThanMinutes in
 		Limit:            limit,
 	})
 	if err != nil {
-		return StuckTransfersResult{}, uc.upstreamError("find_stuck_transfers", err)
+		return StuckTransfersResult{}, uc.upstreamError(ctx, "find_stuck_transfers", err)
 	}
 
 	out := StuckTransfersResult{Total: page.Total, Transfers: make([]TriagedTransfer, 0, len(page.Transfers))}
@@ -122,7 +124,7 @@ func (uc *TransferWatch) TransferStatus(ctx context.Context, transferID string) 
 		if errors.Is(err, ports.ErrUpstreamNotFound) {
 			return TransferStatusResult{}, fmt.Errorf("%w: %s", ErrTransferNotFound, transferID)
 		}
-		return TransferStatusResult{}, uc.upstreamError("get_transfer", err)
+		return TransferStatusResult{}, uc.upstreamError(ctx, "get_transfer", err)
 	}
 	return TransferStatusResult{Detail: detail, Triage: policy.TriageTransfer(signalOf(detail.Transfer))}, nil
 }
@@ -138,7 +140,7 @@ func (uc *TransferWatch) NetworkImbalance(ctx context.Context) (policy.NetworkIm
 	}
 	sim, err := uc.NIP.SimulateTransferOptions(ctx)
 	if err != nil {
-		return policy.NetworkImbalance{}, uc.upstreamError("simulate_transfer_options", err)
+		return policy.NetworkImbalance{}, uc.upstreamError(ctx, "simulate_transfer_options", err)
 	}
 	sites := make([]policy.SiteSimulationSignal, 0, len(sim.Sites))
 	for _, s := range sim.Sites {
@@ -159,9 +161,9 @@ func (uc *TransferWatch) NetworkImbalance(ctx context.Context) (policy.NetworkIm
 // upstreamError logs a failed NIP call and returns it, classifying a
 // rejected-input slug as the caller's own input error (ADR 0018) and leaving
 // everything else a plain upstream error.
-func (uc *TransferWatch) upstreamError(tool string, err error) error {
-	uc.logger().Warn("transfer_watch: network-inventory-planning call failed",
-		"tool", tool, "error", sanitizeForLog(err.Error()))
+func (uc *TransferWatch) upstreamError(ctx context.Context, tool string, err error) error {
+	uc.logger().WarnContext(ctx, "transfer_watch: network-inventory-planning call failed",
+		"tool", tool, "error", errdesc.Describe(err))
 	if errors.Is(err, ports.ErrUpstreamInvalidInput) {
 		return fmt.Errorf("%w: %s: %w", ErrInvalidInput, tool, err)
 	}

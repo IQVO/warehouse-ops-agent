@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	outbounda2a "github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/a2a"
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/memory"
 	"github.com/claudioed/warehouse-ops-agent/internal/adapters/outbound/telemetry"
@@ -25,7 +27,7 @@ import (
 // the delegation adapter (zerowrite's reachability rule).
 func wirePeerBreakerMetrics(logger *slog.Logger) {
 	if m, err := telemetry.SharedCircuitBreakerMetrics(); err != nil {
-		logger.Warn("act slice: peer circuit breaker metrics unavailable", "error", err.Error())
+		logger.Warn("act slice: peer circuit breaker metrics unavailable", "error", errdesc.Describe(err))
 	} else {
 		outbounda2a.SetPeerBreakerRecorder(m)
 	}

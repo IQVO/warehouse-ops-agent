@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/claudioed/warehouse-ops-agent/internal/domain/policy"
 	"github.com/claudioed/warehouse-ops-agent/internal/ports"
 )
@@ -82,8 +84,8 @@ func (uc *ExplainTravelFactor) Execute(ctx context.Context, pathId, fromLocation
 
 	raw, err := uc.Facility.EstimateTravelDistance(ctx, fromLocationCode, toLocationCode)
 	if err != nil {
-		logger.Warn("explain_travel_factor: facility-layout unavailable",
-			keyPathID, sanitizeForLog(pathId), "from", sanitizeForLog(fromLocationCode), "to", sanitizeForLog(toLocationCode), "error", sanitizeForLog(err.Error()))
+		logger.WarnContext(ctx, "explain_travel_factor: facility-layout unavailable",
+			keyPathID, sanitizeForLog(pathId), "from", sanitizeForLog(fromLocationCode), "to", sanitizeForLog(toLocationCode), "error", errdesc.Describe(err))
 		if errors.Is(err, ports.ErrUpstreamInvalidInput) {
 			// facility-layout rejected the codes with one of the fleet's
 			// validation slugs (ADR 0018): the caller's input, not an

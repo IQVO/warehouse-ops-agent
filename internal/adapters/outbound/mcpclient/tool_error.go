@@ -86,6 +86,18 @@ func (e *ToolError) Error() string {
 	return fmt.Sprintf("%s: tool %s reported an error: %s", e.Upstream, e.Tool, e.Text)
 }
 
+// maxLoggedSlug bounds the upstream-chosen slug that reaches logs and spans.
+const maxLoggedSlug = 64
+
+// LogSafe names the failure by its slug only: the detail quotes the request
+// and the upstream's answer (ADR 0042).
+func (e *ToolError) LogSafe() string {
+	if e.Slug == "" || len(e.Slug) > maxLoggedSlug {
+		return "tool_error"
+	}
+	return "tool_error:" + e.Slug
+}
+
 // Is makes errors.Is(err, ports.ErrUpstreamInvalidInput) true for a
 // validation-slug rejection only, and errors.Is(err,
 // ports.ErrUpstreamNotFound) true for a "*-not-found" slug only (ADR 0019).

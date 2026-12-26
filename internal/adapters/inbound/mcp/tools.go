@@ -3,6 +3,8 @@ package mcp
 import (
 	"context"
 
+	"github.com/claudioed/warehouse-ops-agent/internal/application/errdesc"
+
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -400,6 +402,7 @@ func addTool[In, Out any](
 	level := stampAuthority(tool)
 	mcp.AddTool(server, tool, func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, Out, error) {
 		var zero Out
+		markSpanned(ctx)
 		ctx, span := otel.Tracer(tracerName).Start(ctx, "mcp.tool "+tool.Name,
 			trace.WithAttributes(
 				attribute.String("mcp.tool.name", tool.Name),
@@ -414,7 +417,7 @@ func addTool[In, Out any](
 
 		out, err := handle(ctx, in)
 		if err != nil {
-			span.SetStatus(codes.Error, err.Error())
+			span.SetStatus(codes.Error, errdesc.Describe(err))
 			return nil, zero, err
 		}
 		return nil, out, nil

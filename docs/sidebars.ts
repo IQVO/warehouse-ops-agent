@@ -146,6 +146,7 @@ const sidebars: SidebarsConfig = {
         'adr/0039-reasoner-evaluation-suites',
         'adr/0040-reasoner-reads-wes-through-peek-queries',
         'adr/0041-scheduled-shift-id-next-to-the-legacy-shift-id',
+        'adr/0042-observability-standard-v2',
       ],
     },
   ],
